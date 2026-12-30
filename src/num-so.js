@@ -1410,6 +1410,7 @@ const P = {
   olho: ['#0b0d06', '#3c4410', '#7d8a14', '#b9c91f', '#dcee3c', '#f4ff8a', '#ffffff', '#dcee3c'],
   olhoR: ['#0d0705', '#4a2208', '#8a3a0a', '#dc6410', '#f5a92a', '#ffd86a', '#fff2c0', '#f5a92a'],
 };
+const ARMA = 200;
 const MAT = Object.fromEntries(Object.keys(P).map((k, i) => [k, i]));
 const RGB = Object.values(P).map((l) => l.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))));
 const lim = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -1475,15 +1476,15 @@ function compor(pecas, { frios = [] } = {}) {
     for (let i = y0 * W; i < y1 * W; i++) if (c[i]) { F[i] = c[i]; dono[i] = n + 1; const k = 1 - Math.min(1, d[i] / R); alt[i] = Math.sqrt(1 - k * k) * R * 0.62 + ((c[i] - 1) & 7) * 0.32; }
   });
   recortar(F, dono, frios);
-  const cor = new Uint8Array(W * H * 4), nor = new Uint8Array(W * H * 4), A = (x, y, i) => { const j = y * W + x; return x < 0 || y < 0 || x >= W || y >= H || dono[j] !== dono[i] ? alt[i] - (F[j] ? 0.35 : 1.3) : alt[j]; };
+  const arma = pecas.map((p) => p.nome === 'arma'), cor = new Uint8Array(W * H * 4), nor = new Uint8Array(W * H * 4), A = (x, y, i) => { const j = y * W + x; return x < 0 || y < 0 || x >= W || y >= H || dono[j] !== dono[i] ? alt[i] - (F[j] ? 0.35 : 1.3) : alt[j]; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, k = ((H - 1 - y) * W + x) * 4, v = F[i]; if (!v) { nor[k] = nor[k + 1] = 128; nor[k + 2] = 255; continue; } const m = (v - 1) >> 3, t = (v - 1) & 7, c = RGB[m][t]; cor[k] = c[0]; cor[k + 1] = c[1]; cor[k + 2] = c[2]; cor[k + 3] = 255;
     let nx = (A(x - 1, y, i) - A(x + 1, y, i)) * 0.5, ny = (A(x, y + 1, i) - A(x, y - 1, i)) * 0.5; const l = Math.hypot(nx, ny, 1.15), q = (a) => Math.round((Math.round((a / l) * 5) / 5) * 127 + 128);
-    nor[k] = q(nx); nor[k + 1] = q(ny); nor[k + 2] = Math.round((1.15 / l) * 127 + 128); nor[k + 3] = (m === MAT.olho || m === MAT.olhoR) && t > 2 ? 0 : 255;
+    nor[k] = q(nx); nor[k + 1] = q(ny); nor[k + 2] = Math.round((1.15 / l) * 127 + 128); nor[k + 3] = (m === MAT.olho || m === MAT.olhoR) && t > 2 ? 0 : arma[dono[i] - 1] ? ARMA : 255;
   }
   return { cor, nor, F };
 }
-return { __proto__: null, ACAO, get CHAO() { return CHAO; }, GUARDA, get H() { return H; }, MAT, get MEIO() { return MEIO; }, Peca, get W() { return W; }, compor, curva, tela };
+return { __proto__: null, ACAO, ARMA, get CHAO() { return CHAO; }, GUARDA, get H() { return H; }, MAT, get MEIO() { return MEIO; }, Peca, get W() { return W; }, compor, curva, tela };
 };
 
 D['src/corpos/b-vadio.js'] = async ($R, $L, $aqui) => {
@@ -1570,14 +1571,14 @@ function pecas(f, { olho = 0, orelha = 0 } = {}) {
     const g = nova({ bojo: 3 }); g.forma(S([[60, 44], [63, 44], [64, 46], [63, 48], [60, 48], [59, 46]]), 'latao', 4); g.risco(S([[60, 47], [62, 47]]), 1); g.px(60, 41 - r, 'latao', 6);
     const k = nova({ bojo: 4 }); k.forma(S([[43, 44], [43, 34], [46, 32], [50, 38], [55, 43], [56, 48], [49, 47]]), 'pano', 3); k.tom(S([[43, 44], [43, 34], [45, 33], [46, 43]]), 2); k.risco(S([[46, 32], [50, 38], [55, 43]]), 6); k.risco(S([[47, 37], [49, 43]]), 1); k.risco(S([[51, 41], [53, 46]]), 1); }
 
-  { const A = [49, 64 - r], d = nova({ bojo: 2 }), o = (k, n) => [A[0] + k * 0.925 - n * 0.38, A[1] + k * 0.38 + n * 0.925]; const g = curva([[...o(38, 0), 1.5], [...o(42, -0.5), 1.5], [...o(44.5, -4), 1.5], [...o(43, -8), 1.4], [...o(39.5, -9), 0.9]], 5);
+  { const A = [49, 64 - r], d = Object.assign(nova({ bojo: 2 }), { nome: 'arma' }), o = (k, n) => [A[0] + k * 0.925 - n * 0.38, A[1] + k * 0.38 + n * 0.925]; const g = curva([[...o(38, 0), 1.5], [...o(42, -0.5), 1.5], [...o(44.5, -4), 1.5], [...o(43, -8), 1.4], [...o(39.5, -9), 0.9]], 5);
     d.forma([o(-5, -1.5), o(39, -1.5), o(39, 1.5), o(-5, 1.5)], 'rubro', 3); d.faixa(g, 'rubro', 3); d.risco([o(-5, -1), o(39, -1)], 5); d.risco([o(-5, 1), o(38, 1)], 1); d.faixa(g.slice(-10), 'ferro', 4); d.risco(g.slice(-8).map((q) => [q[0] - 0.5, q[1]]), 6); for (const [k, n, t] of [[12, -1, 4], [13, -1, 5], [13, 0, 3], [21, 0, 3], [27, -1, 4], [28, -1, 5], [28, 0, 4], [29, 0, 3], [35, 0, 4]]) d.fio([o(k, n), o(k, n)], 'ferro', t); }
   { const b = nova({ bojo: 4 }); b.forma(S([[43, 42], [48, 44], [51, 47], [49, 53], [43, 58], [51, 61], [49, 69], [39, 66], [32, 60], [33, 54], [38, 45]]), 'pano', 3);
     b.tom(S([[43, 42], [39, 49], [37, 55], [32, 60], [33, 54], [38, 45]]), 2); b.tom(S([[43, 42], [48, 44], [51, 47], [47, 47], [43, 45]]), 5); b.tom(S([[43, 45], [47, 47], [44, 50], [38, 55], [40, 49]]), 4); b.tom(S([[49, 47], [51, 47], [49, 53], [44, 56], [40, 57], [46, 52]]), 4);
     b.tom(S([[47, 46], [49, 47], [45, 53], [38, 58], [37, 56], [43, 51]]), 1); b.tom(S([[50, 51], [49, 53], [43, 58], [39, 59], [45, 55]]), 1); b.risco(S([[41, 46], [39, 50], [37, 54]]), 1); b.risco(S([[42, 46], [40, 50], [38, 54]]), 5);
     b.tom(S([[41, 58], [51, 61], [50.5, 63], [41, 61]]), 4); b.tom(S([[39, 62], [50, 65], [49, 69], [39, 66], [34, 62]]), 2); b.risco(S([[40, 62], [46, 65]]), 1); b.risco(S([[42, 59], [50, 61]]), 5); b.risco(S([[51, 61], [49, 69]]), 5);
     b.forma(S([[33, 55], [37, 54], [40, 57], [38, 62], [33, 61]]), 'couro', 3); b.tom(S([[33, 58], [39, 60], [38, 62], [33, 61]]), 2); b.risco(S([[33, 58], [36, 59], [39, 57]]), 1); b.risco(S([[34, 55], [37, 54]]), 5); b.px(37, 52 - r, 'pano', 6); b.px(38, 59 - r, 'pano', 6);
-    const A = [49, 64 - r], o = (k, n) => [A[0] + k * 0.925 - n * 0.38, A[1] + k * 0.38 + n * 0.925], c = nova({ bojo: 2, sombra: 1 }); c.forma([o(-7, -1.5), o(3, -1.5), o(3, 1.5), o(-7, 1.5)], 'rubro', 3); c.risco([o(-7, -1), o(3, -1)], 5); c.risco([o(-7, 1), o(3, 1)], 1); c.forma([o(-8.4, -1.5), o(-6, -1.5), o(-6, 1.5), o(-8.4, 1.5)], 'ferro', 4);
+    const A = [49, 64 - r], o = (k, n) => [A[0] + k * 0.925 - n * 0.38, A[1] + k * 0.38 + n * 0.925], c = Object.assign(nova({ bojo: 2, sombra: 1 }), { nome: 'arma' }); c.forma([o(-7, -1.5), o(3, -1.5), o(3, 1.5), o(-7, 1.5)], 'rubro', 3); c.risco([o(-7, -1), o(3, -1)], 5); c.risco([o(-7, 1), o(3, 1)], 1); c.forma([o(-8.4, -1.5), o(-6, -1.5), o(-6, 1.5), o(-8.4, 1.5)], 'ferro', 4);
     const m = nova({ bojo: 3 }); m.forma([o(0, -3), o(9, -3.4), o(9.4, 3), o(6, 4.4), o(0.5, 4)], 'liga', 3); for (let d = 0; d < 3; d++) { const k = 0.6 + d * 3; m.forma([o(k, -3.2), o(k + 2, -3.2), o(k + 2, 1.4), o(k, 1.4)], 'liga', 3); m.risco([o(k + 0.4, -2.6), o(k + 1.2, -2.6)], 5); m.risco([o(k + 0.4, -1.4), o(k + 1.2, -1.4)], 4); m.risco([o(k + 2.4, -2.4), o(k + 2.4, 3)], 0); m.forma([o(k, 1.6), o(k + 2, 1.6), o(k + 2, 3.4), o(k, 3.4)], 'pelo', 3); } }
   return L;
 }
@@ -4378,11 +4379,13 @@ return { __proto__: null, CEU, POUSOS, mecanismos, roupa };
 D['src/jogo/camara.js'] = async ($R, $L, $aqui) => {
 const $0 = await $R('src/jogo/mapa.js');
 const mapa = $0;
+const $1 = await $R('src/jogo/tempo.js');
+const { LENTAS, criarRitmo } = $1;
 const { abs, sin, cos, tan, exp, min, max, floor, sign, hypot, sqrt, PI } = Math, G = PI / 180, Z = mapa.Z_LUTA ?? -0.6;
 const lim = (v, a, b) => (a > b ? (a + b) / 2 : v < a ? a : v > b ? b : v), suave = (t) => { t = lim(t, 0, 1); return t * t * (3 - 2 * t); };
 const PITCH = 0.1, T_ZOOM = 0.2, OLHA = 0.35;
 const PERTO = { execucao: 14, quebra: 15.5, furia: 15.5 }, MINIMO = 14, MIN_LARGO = 10.5;
-const DURA_CHEFE = 2.2, FECHA = 0.34;
+const DURA_CHEFE = 2.2, FECHA = 0.34, DURA_PERFEITA = LENTAS.perfeita.dura + LENTAS.perfeita.sai;
 const SOB_MAPA = 0.4, SOB_MAPA_ALTO = 0.5, CABECA = 2.8, COSTAS = 7.4;
 const mola = () => ({ p: 0, v: 0 });
 function puxa(m, alvo, w, dt) { const d = m.p - alvo, c = m.v + w * d, e = exp(-w * dt); m.p = alvo + (d + c * dt) * e; m.v = (m.v - w * c * dt) * e; }
@@ -4399,7 +4402,7 @@ function criarCamara(E, { limites = mapa.LIMITES ?? [-23, 23], folga = 0 } = {})
   const ondas = Array.from({ length: 6 }, () => ({ x: 0, y: 0, t: 9, dura: 1, raio: 1, forca: 0, poupa: false })), foco = { x: 0, y: 0, dir: 1, lado: 1, id: -1 }, inv = { x: 0, y: 0 };
   let caixa = DE_RESERVA, sala = null, rotulo = 'luta', ultimoCorte = 0, zDe = 1, zAlvo = 1, zT = 9, z = 1;
   let linha = 0, coluna = 0, zx = 0.5, tParede = 9, apoio = 0, tBaixo = 0, tCima = 0, baixo = false, cima = false, hx = 0, hy = 0;
-  let trauma = 0, relogio = 0, perfeitas = 0, escuro = 1, coiceDado = false, crom = 0, radial = 0, clarao = 0, claraoT = 0, impacto = 0, dor = 0, iris = 9, irisAlvo = 9, irisV = 3.2, calma = 1, brando = false, primeira = true, morto = false, contaOnda = 0, tdx = 1, tdy = 0;
+  const ritmo = criarRitmo(); let trauma = 0, relogio = 0, perfeitas = 0, escuro = 1, coiceDado = false, crom = 0, radial = 0, clarao = 0, claraoT = 0, impacto = 0, dor = 0, iris = 9, irisAlvo = 9, irisV = 3.2, calma = 1, brando = false, primeira = true, morto = false, contaOnda = 0, tdx = 1, tdy = 0;
 
   const trava = (m, a, b) => { if (a >= b) return; m.v = lim(m.v, -sqrt(max(0, m.p - a) * 520), sqrt(max(0, b - m.p) * 520)); };
   const zoomPara = (a, seco = false) => { if (seco) { zDe = zAlvo = z = a; zT = 9; return; } if (a === zAlvo) return; zDe = z; zAlvo = a; zT = 0; };
@@ -4445,9 +4448,11 @@ function criarCamara(E, { limites = mapa.LIMITES ?? [-23, 23], folga = 0 } = {})
       case 'rebenta': onde(e, S); treme(0.45); onda(inv.x, inv.y, 6, 0.4, 0.03); crom = max(crom, 1.4); break;
       case 'aterra': if ((e.v ?? 0) > 12) { const k = min(1, (e.v - 12) / 12); coice(0, -0.05 - 0.16 * k); treme(0.12 + 0.14 * k, 0, -1); } break;
       case 'esquiva': coice((e.dir ?? 1) * -0.1, 0); if (!(h?.minutos > 0)) radial = max(radial, 0.5); break;
-      case 'esquivaPerfeita': foco.dir = e.dir ?? h?.dir ?? 1; foco.lado = ladoDe(h?.x ?? 0, foco.dir); escuro = perfeitas++ ? 0.62 : 1; poe('perfeita', 0.95); onda(h?.x ?? X.p, (h?.y ?? 0) + 1.3, 13, 0.75, 0.05, true); acende(0.16); crom = 2.4; radial = 1.4; treme(0.25); break;
+      case 'esquivaPerfeita': foco.dir = e.dir ?? h?.dir ?? 1; foco.lado = ladoDe(h?.x ?? 0, foco.dir); acende(0.16);
+        if (ritmo.conta(relogio) && !(h?.minutos > 0)) { escuro = perfeitas++ ? 0.62 : 1; poe('perfeita', DURA_PERFEITA); onda(h?.x ?? X.p, (h?.y ?? 0) + 1.3, 11, 0.55, 0.045, true); crom = 2; radial = 1.1; treme(0.22); }
+        else { onda(h?.x ?? X.p, (h?.y ?? 0) + 1.3, 6, 0.32, 0.025, true); crom = max(crom, 1); radial = max(radial, 0.5); treme(0.16); } break;
       case 'ultimoInimigo': case 'chefeCai': onde(e, S); { const d = e.dir ?? (sign(inv.x - (h?.x ?? inv.x)) || 1); foco.dir = d || 1; foco.x = inv.x; foco.y = pes(e, S); foco.id = e.id ?? -1; foco.lado = ladoDe(inv.x, foco.dir); } poe('execucao', e.tipo === 'chefeCai' ? 1.7 : 1.15); resta.perfeita = resta.quebra = 0; treme(0.8, foco.dir, 0.2); impacto = DOIS; acende(0.12); crom = 2.4; radial = 1.8; onda(inv.x, inv.y, 11, 0.9, 0.05); break;
-      case 'salaEntra': perfeitas = 0; sala = null; for (const n of PLANOS) resta[n] = 0; trauma = 0; primeira = true; iris = 0; irisAlvo = 9; irisV = 3.4; E.novaSala?.(); break;
+      case 'salaEntra': perfeitas = 0; ritmo.limpa(); sala = null; for (const n of PLANOS) resta[n] = 0; trauma = 0; primeira = true; iris = 0; irisAlvo = 9; irisV = 3.4; E.novaSala?.(); break;
       case 'salaSai': iris = min(iris, 1.25); irisAlvo = 0; irisV = 1.25 / FECHA; break;
       case 'altarSurge': onde(e, S); foco.x = inv.x; foco.y = inv.y; poe('altar', 1.1); treme(0.2, 0, 1); break;
       case 'chefeEntra': onde(e, S); foco.x = inv.x; foco.y = pes(e, S); foco.id = e.id ?? S?.chefe?.inimigo?.id ?? S?.chefe?.inimigo ?? -1; foco.lado = ladoDe(inv.x, 1); poe('chefe', DURA_CHEFE); break;
@@ -4500,7 +4505,7 @@ function criarCamara(E, { limites = mapa.LIMITES ?? [-23, 23], folga = 0 } = {})
     let ax = w.x, ay = w.y, wx = w.wx, wy = w.wy, az = 1, yaw = 0, pit = PITCH, giro = 0, wa = 6, cin = 0, vin = vinBase, cinza = 0, veu = 0;
     if (q === 'escolha') { yaw = 3 * G * sin(t * 0.55); pit = PITCH - 0.02 + 0.02 * sin(t * 0.4); wa = 2; vin = 0.8; cinza = 0.35; veu = 0.5; }
     else if (q === 'altar') { const m = E.repouso * 0.3, s = suave(resta.altar / 0.3); ax += lim((foco.x - ax) * 0.55, -m * E.aspeto, m * E.aspeto) * s; ay += lim((foco.y - ay) * 0.5, -m, m) * s; wx = wy = 4.5; }
-    else if (q === 'perfeita') { const some = suave((0.95 - t) / 0.25); yaw = foco.lado * 6 * G * some; pit = PITCH - 0.04 * some; giro = -foco.dir * 1.6 * G * some; wa = t < 0.34 ? 17 : 5; cin = 0.35 * some; cinza = 0.3 * escuro * some; veu = 0.7 * escuro * some; vin = vinBase + 0.4 * escuro * escuro * some; }
+    else if (q === 'perfeita') { const some = suave((DURA_PERFEITA - t) / LENTAS.perfeita.sai); yaw = foco.lado * 3.5 * G * some; pit = PITCH - 0.03 * some; giro = -foco.dir * 1.2 * G * some; wa = t < 0.2 ? 17 : 9; cin = 0.2 * some; cinza = 0.3 * escuro * some; veu = 0.7 * escuro * some; vin = vinBase + 0.4 * escuro * escuro * some; }
     else if (q === 'chefe') {
       const c = acha(S, foco.id); if (c) { foco.x = c.x; foco.y = c.y; } const vai = t < DURA_CHEFE - 0.6; if (vai) { ax = foco.x; ay = foco.y + 3.6; wx = wy = 6.5; yaw = foco.lado * 5 * G * suave(t / 1.4); pit = PITCH - 0.05; cin = 1; vin = vinBase + 0.3; veu = 0.3; } else { wx = wy = 7; wa = 8; }
     } else if (q === 'quebra' || q === 'execucao') {
@@ -4549,7 +4554,7 @@ function criarCamara(E, { limites = mapa.LIMITES ?? [-23, 23], folga = 0 } = {})
     ondas: onda, treme,
   };
 }
-return { __proto__: null, DURA_CHEFE, FECHA, MINIMO, MIN_LARGO, PERTO, criarCamara };
+return { __proto__: null, DURA_CHEFE, DURA_PERFEITA, FECHA, MINIMO, MIN_LARGO, PERTO, criarCamara };
 };
 
 D['src/jogo/cenario-ar.js'] = async ($R, $L, $aqui) => {
@@ -6497,6 +6502,7 @@ const PX = 14.6 / 360;
 const N = (v) => v.toFixed(7);
 const TETO = 'uniform float uTeto; vec3 semQueimar(vec3 l){ float m = max(l.r, max(l.g, l.b)), t = uTeto*(1. - exp(-m/uTeto)); l = mix(l, vec3(dot(l, vec3(.3, .59, .11))), .5*smoothstep(.35, 1.4, m)); return l*min(1., t/max(max(l.r, max(l.g, l.b)), .001)); }';
 const GRELHA = `{ vec2 o = (modelViewMatrix*vec4(0., 0., 0., 1.)).xy, a = floor(o/${N(PX)} + .5)*${N(PX)} - o + ${N(PX * 0.25)}; transformed.xy += transpose(mat2(modelViewMatrix))*a; }`;
+const FERRO = '{ float n = texture2D(normalMap, vNormalMapUv).a; if(uArma.a > .01 && n > .7 && n < .9) sai = mix(sai, uArma.rgb*(.3 + 1.5*sqrt(dot(diffuseColor.rgb, vec3(.3, .59, .11)))), uArma.a); }';
 const FRAG = `glowK = step(texture2D(normalMap, vNormalMapUv).a, .5);
   if(uOrla.a > .01 || uAnel.a > .01){ ivec2 T = textureSize(map, 0), q = ivec2(vMapUv*vec2(T)), F = T - 1;
     #define TEM(X, Y) texelFetch(map, clamp(q + ivec2(X, Y), ivec2(0), F), 0).a
@@ -6507,16 +6513,20 @@ const FRAG = `glowK = step(texture2D(normalMap, vNormalMapUv).a, .5);
 
 const CONTRA = `if(uContra.r + uContra.g + uContra.b > 0.){ vec2 l = normalize((viewMatrix*vec4(uSol, 0.)).xy), T = vec2(textureSize(map, 0)), passo = (dFdx(vMapUv)*l.x + dFdy(vMapUv)*l.y)*T; float b = 0.;
   for(int i = 1; i < 5; i++) b += 1. - step(.5, texelFetch(map, clamp(ivec2(floor(vMapUv*T + passo*float(i))), ivec2(0), ivec2(T) - 1), 0).a);
-  float k = b*.25*smoothstep(-.35, .45, dot(normal.xy, l)); sai += (alb*1.6 + .07)*uContra*(floor(k*4. + .5 + (bay - .5)*.4)/4.); }`;
+  float k = b*.25*smoothstep(-.35, .45, dot(normal.xy, l)); sai += (alb*1.6 + .07)*uContra*(floor(k*4. + .5 + (bay - .5)*.4)/4.);
+  if(uFio.g > 0.){
+    // um texel inteiro na direção pedida, a contar do centro: com o passo do ecrã (menos de um texel) o fio saía aos bocados
+    #define FORA(P) (1. - step(.5, texelFetch(map, clamp(ivec2(floor(vMapUv*T) + round(normalize(P))), ivec2(0), ivec2(T) - 1), 0).a))
+    vec2 cima = (dFdx(vMapUv)*.3 + dFdy(vMapUv)*.954)*T; sai = max(sai, uFio*FORA(passo)*mix(.4, 1., FORA(cima))); } }`;
 const ANTES = 'sai = mix(sai, diffuseColor.rgb*uForca, glowK);';
 
 const textura = (d, w, h, cor) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; if (cor) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 const nada = textura(new Uint8Array(4), 1, 1, true), plano = textura(new Uint8Array([128, 128, 255, 255]), 1, 1, false);
 
 function materiaDeBoneco(L) {
-  const uni = { uOrla: { value: new THREE.Vector4() }, uAnel: { value: new THREE.Vector4() }, uAnelT: { value: 0 }, uContra: { value: new THREE.Color(0, 0, 0) }, uTeto: { value: L.teto } };
-  const mat = materia({ vertexColors: false, map: nada, normalMap: plano, normalMapType: THREE.ObjectSpaceNormalMap, alphaTest: 0.5, side: THREE.DoubleSide, contorno: 0, degraus: 6, cheia: L.cheia, forca: L.brilho, chave: 'elenco4', vert: GRELHA, frag: FRAG, decl: `uniform vec4 uOrla, uAnel; uniform float uAnelT; uniform vec3 uContra;${TETO}`, uni });
-  const compila = mat.onBeforeCompile; mat.onBeforeCompile = (s, g) => { compila(s, g); s.fragmentShader = s.fragmentShader.replace('vec3 sai = alb*luz', 'luz = semQueimar(luz); vec3 sai = alb*luz').replace(ANTES, `${CONTRA} ${ANTES}`); };
+  const uni = { uOrla: { value: new THREE.Vector4() }, uAnel: { value: new THREE.Vector4() }, uAnelT: { value: 0 }, uArma: { value: new THREE.Vector4() }, uContra: { value: new THREE.Color(0, 0, 0) }, uFio: { value: new THREE.Color(0, 0, 0) }, uTeto: { value: L.teto } };
+  const mat = materia({ vertexColors: false, map: nada, normalMap: plano, normalMapType: THREE.ObjectSpaceNormalMap, alphaTest: 0.5, side: THREE.DoubleSide, contorno: 0, degraus: 6, cheia: L.cheia, forca: L.brilho, chave: 'elenco7', vert: GRELHA, frag: FRAG, decl: `uniform vec4 uOrla, uAnel, uArma; uniform float uAnelT; uniform vec3 uContra, uFio;${TETO}`, uni });
+  const compila = mat.onBeforeCompile; mat.onBeforeCompile = (s, g) => { compila(s, g); s.fragmentShader = s.fragmentShader.replace('vec3 sai = alb*luz', 'luz = semQueimar(luz); vec3 sai = alb*luz').replace(ANTES, `${CONTRA} ${FERRO} ${ANTES}`); };
   return mat;
 }
 return { __proto__: null, CONTRA, GRELHA, PX, materiaDeBoneco, textura };
@@ -6597,7 +6607,9 @@ return { __proto__: null, RESERVA, criarPoses };
 D['src/jogo/elenco-recorte.js'] = async ($R, $L, $aqui) => {
 const $0 = await $R('three');
 const THREE = $0;
-const PX = 14.6 / 360, FOLGA = 3, AVISOS = 9;
+const $1 = await $R('src/jogo/elenco.js');
+const { brilhaPerfeita } = $1;
+const PX = 14.6 / 360, FOLGA = 3, AVISOS = 9, ANEL = 0.45;
 const VS = `uniform vec4 uCaixa; varying vec2 vT; void main(){ vec2 t = position.xy*(uCaixa.zw + ${FOLGA * 2}.) - ${FOLGA}.; vT = t; vec3 p = vec3((uCaixa.xy + t)*${PX.toFixed(7)}, 0.);
   vec2 o = (modelViewMatrix*vec4(0., 0., 0., 1.)).xy, a = floor(o/${PX.toFixed(7)} + .5)*${PX.toFixed(7)} - o + ${(PX * 0.25).toFixed(7)}; p.xy += transpose(mat2(modelViewMatrix))*a;
   gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.); gl_Position.z -= .0002; }`;
@@ -6622,10 +6634,10 @@ function criarRecorte(fx, E, elenco) {
   const cola = (r, s) => { const o = s.m, p = o.geometry.userData.pose; if (!o.visible || !p) return (r.m.visible = false); r.m.visible = true; r.m.position.copy(o.position); r.m.quaternion.copy(o.quaternion); r.m.scale.copy(o.scale); r.u.tPose.value = p.cor; r.u.tNor.value = p.nor; r.u.uCaixa.value.set(p.x, p.y, p.w, p.h); return true; };
   let t = 0;
   return {
-    tick(dt, S, forte = 0) {
+    tick(dt, S) {
       t += dt; apaga.visible = E.U.fim.uImpacto.value > 0; const h = S?.heroi; if (h && cola(gato, elenco.heroi)) {
-        gato.u.uAnel1.value.set(0.004, 0.007, 0.011, 1); const a = gato.u.uAnel2.value;
-        if (h.emFuria || h.minutos > 0) a.set(0.95, 0.42, 0.1, 1); else if (forte > 0.35) a.set(0.3, 0.62, 0.56, 1); else a.set(0.004, 0.007, 0.011, 0.72);
+        const a = gato.u.uAnel2.value, p = brilhaPerfeita(h); gato.u.uAnel1.value.set(0.004, 0.007, 0.011, ANEL);
+        if (h.emFuria || h.minutos > 0) a.set(0.8, 0.22, 0.03, 1); else a.set(0.03, 0.4, 0.44, p > 0.5 ? 1 : 0);
       } else gato.m.visible = false;
       let n = 0; for (const s of elenco.malhas) { if (!s.perigo || !s.usado || n >= AVISOS) continue; const r = avisos[n]; if (!cola(r, s)) continue; n++; const p = s.perigo > 1 ? 0.72 + 0.28 * ((t * 11) & 1) : 0.6; r.u.uAnel1.value.set(1.05 * p, 0.1 * p, 0.05 * p, 1); r.u.uAnel2.value.set(0.62 * p, 0.03 * p, 0.03 * p, s.perigo > 1 ? 1 : 0); }
       for (; n < AVISOS; n++) avisos[n].m.visible = false;
@@ -6699,24 +6711,31 @@ const $6 = await $R('src/jogo/elenco-gestos.js');
 const { criarGestos, criarFerida } = $6;
 const $7 = await $R('src/jogo/cenario-poupa.js');
 const { grafismo } = $7;
-const $8 = await $R('src/corpos/b-inimigos.js');
-const { TIPOS } = $8;
+const $8 = await $R('src/jogo/nucleo-heroi-golpes.js');
+const { ESQ } = $8;
+const $9 = await $R('src/corpos/b-inimigos.js');
+const { TIPOS } = $9;
 const MAX = 32, CLARAO = 0.03, { min, max, sin, floor, abs, sign, PI } = Math;
-const LUZ = { heroi: { cheia: 0.66, brilho: 1.12, teto: 1.0 }, rato: { cheia: 0.62, brilho: 1, teto: 1.05 }, corvo: { brilho: 1.25, teto: 1.2 }, gargula: { brilho: 1.1, teto: 1.0 }, barata: { brilho: 1.2, teto: 1.25 }, incensario: { brilho: 1.05, teto: 1.05 }, sineiro: { brilho: 1.05, teto: 1.0 } }, luzDe = (t) => LUZ[t] ?? LUZ.rato;
+const LUZ = { heroi: { cheia: 0.95, brilho: 1.12, teto: 1.15 }, rato: { cheia: 0.62, brilho: 1, teto: 1.05 }, corvo: { brilho: 1.25, teto: 1.2 }, gargula: { brilho: 1.1, teto: 1.0 }, barata: { brilho: 1.2, teto: 1.25 }, incensario: { brilho: 1.05, teto: 1.05 }, sineiro: { brilho: 1.05, teto: 1.0 } }, luzDe = (t) => LUZ[t] ?? LUZ.rato;
 const SOMBRA = { rato: 2, ratazana: 1.6, barata: 1.2, corvo: 1.5, gargula: 2.6, incensario: 2.2, sineiro: 4.2 };
 const ALTO = { rato: 2.6, ratazana: 1.25, barata: 0.8, corvo: 1.8, gargula: 2.4, incensario: 3.1, sineiro: 4.6 };
 const ATAQUES = new Set(['atacar', 'saltar', 'picar', 'largar', 'malho', 'varrer', 'investir', 'lancar']);
 const avisa = (i) => !i.morto && (i.acao.startsWith('avisar') || i.faltaAtaque > 0), ataca = (i) => !i.morto && ATAQUES.has(i.acao);
-const cor = (r, g, b) => new THREE.Color(r, g, b), COR = { aviso: cor(1.3, 0.16, 0.07), elite: cor(1.0, 0.34, 0.04), teimoso: cor(0.95, 0.56, 0.12), quente: cor(0.72, 0.5, 0.27), frio: cor(0.34, 0.52, 0.52), tonto: cor(1.0, 0.86, 0.5), heroi: cor(0.55, 0.84, 0.78), ferido: cor(1.0, 0.22, 0.14), furia: cor(1.0, 0.62, 0.24), sebo: cor(0.012, 0.017, 0.022), arde: cor(0.5, 0.1, 0.012), choque: cor(0.16, 0.6, 0.6) };
+const cor = (r, g, b) => new THREE.Color(r, g, b), COR = { aviso: cor(1.3, 0.16, 0.07), elite: cor(1.0, 0.34, 0.04), teimoso: cor(0.95, 0.56, 0.12), quente: cor(0.72, 0.5, 0.27), frio: cor(0.34, 0.52, 0.52), tonto: cor(1.0, 0.86, 0.5), perfeita: cor(0.03, 0.42, 0.46), ferido: cor(0.95, 0.07, 0.04), furia: cor(1.0, 0.3, 0.04), lume: cor(1.0, 0.5, 0.07), petroleo: cor(0.1, 1.0, 0.95), sebo: cor(0.012, 0.017, 0.022), arde: cor(0.5, 0.1, 0.012), choque: cor(0.16, 0.6, 0.6) };
 const FIO = 0.42, FIO_SONO = 0.24, OLHO_SONO = 0.1, ACORDA = 0.16;
-const CONTRALUZ = { heroi: cor(0.85, 1.36, 1.5), outros: cor(0.5, 0.27, 0.12), nada: cor(0, 0, 0) };
+const CONTRALUZ = { heroi: cor(0.85, 1.36, 1.5), outros: cor(0.5, 0.27, 0.12), nada: cor(0, 0, 0), fio: cor(0.24, 0.5, 0.58) };
 const SONO = { rato: ['levantar', 1, 2], ratazana: ['avisar', 0, 0] };
 const RACHADO = 'sineiro-rachado', EIXO = new THREE.Vector3(0, 0, 1), GIRO = { chao: 0, ar: 0, teto: PI, dir: PI / 2, esq: -PI / 2 };
 
+const BRILHA = 0.28, BATE = { cada: 1.5, dura: 0.4 };
+const brilhaPerfeita = (h) => max(0, min(1, (h.critico - (ESQ.critico - BRILHA)) / BRILHA));
 function orlaDoGato(h, relogio, pinta) {
+  if (h.emFuria || h.minutos > 0) pinta(COR.furia, 0.9); else if (brilhaPerfeita(h) > 0) pinta(COR.perfeita, min(1, brilhaPerfeita(h) * 2)); else pinta(COR.sebo, 0);
+}
+function armaDoGato(h, relogio, pinta) {
   const c = h.carga ?? 0;
-  if (h.emFuria) pinta(COR.furia, 0.9); else if (c >= 1) pinta(floor(relogio * 18) % 2 ? COR.tonto : COR.furia, 1); else if (c > 0.05) pinta(COR.furia, 0.4 + 0.5 * c);
-  else if (h.minutos > 0) pinta(COR.furia, 0.9); else if (h.furia >= 1) pinta(COR.furia, 0.6 + 0.25 * sin(relogio * 9)); else pinta(COR.heroi, h.critico > 0 ? 1 : 0.78);
+  if (!h.emFuria && c >= 1) pinta(floor(relogio * 18) % 2 ? COR.lume : COR.furia, 1); else if (!h.emFuria && c > 0.05) pinta(COR.furia, 0.35 + 0.6 * c);
+  else if (h.critico > 0) pinta(COR.petroleo, 0.9); else if (h.furia >= 1 && !h.emFuria && !(h.minutos > 0)) { const t = relogio % BATE.cada; pinta(COR.furia, t < BATE.dura ? 0.35 + 0.65 * sin((t / BATE.dura) * PI) : 0.35); } else pinta(COR.sebo, 0);
 }
 
 function criarElenco(cena) {
@@ -6732,20 +6751,20 @@ function criarElenco(cena) {
   const heroi = nova('heroi'), fila = Array.from({ length: MAX }, () => nova('rato'));
   P.emCena = (t) => { for (const s of fila) if (s.id !== null && s.tipo === t) return true; return false; };
   const veste = (s, p, x, y, z, dir, q) => { const m = s.m; if (!p) { m.visible = false; return; } m.visible = true; if (m.geometry !== p.geo) { m.geometry = p.geo; s.mat.map = p.cor; s.mat.normalMap = p.nor; } m.position.set(x, y, z); m.quaternion.copy(q); m.scale.x = dir; };
-  const orla = (s, c, k) => { s.u.uOrla.value.set(c.r, c.g, c.b, k); }, orlaHeroi = (c, k) => orla(heroi, c, k), anel = (s, c, k, traco = 0) => { s.u.uAnel.value.set(c.r, c.g, c.b, k); s.u.uAnelT.value = traco; };
+  const orla = (s, c, k) => { s.u.uOrla.value.set(c.r, c.g, c.b, k); }, orlaHeroi = (c, k) => orla(heroi, c, k), armaHeroi = (c, k) => { heroi.u.uArma.value.set(c.r, c.g, c.b, k); }, anel = (s, c, k, traco = 0) => { s.u.uAnel.value.set(c.r, c.g, c.b, k); s.u.uAnelT.value = traco; };
 
   const sombra = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.ShaderMaterial({ ...SEM_ALFA, vertexShader: 'varying vec2 v; void main(){ v = uv*2. - 1.; gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position, 1.); }', fragmentShader: `varying vec2 v; ${GLSL_RUIDO} void main(){ float r = dot(v, v); if(r > 1. - bayer(gl_FragCoord.xy)*.55) discard; gl_FragColor = vec4(.004, .007, .01, .72); }` }), MAX + 1);
   sombra.frustumCulled = false; sombra.renderOrder = 2; cena.add(sombra); const M4 = new THREE.Matrix4(); let nSombras = 0;
   const assombra = (x, y, larg, ar = false) => { if (nSombras > MAX) return; const c = chaoEm(x, y), d = y - c; if (d > (ar ? 16 : 8)) return; const k = max(0.3, 1 - d * (ar ? 0.05 : 0.16)); M4.makeScale(larg * k, 1, 1.5 * k).setPosition(x, c + 0.015, Z_LUTA + 0.05); sombra.setMatrixAt(nSombras++, M4); };
 
   function tickHeroi(h, S, dt, dtGato, resto, q) {
-    heroi.u.uContra.value.copy(grafismo.contraluz ? CONTRALUZ.heroi : CONTRALUZ.nada);
+    heroi.u.uContra.value.copy(grafismo.contraluz ? CONTRALUZ.heroi : CONTRALUZ.nada); heroi.u.uFio.value.copy(CONTRALUZ.fio);
     const g = gestos.tick(h, S, dtGato); let a = g.acao; if (a === 'guarda') { const t = relogio % 3.7, o = (relogio + 1.3) % 4.9; if (t < 0.13) a = 'guarda:olho'; else if (o < 0.14 || (o > 0.26 && o < 0.38)) a = 'guarda:orelha'; }
     const x = h.x + h.vx * resto, y = h.noChao ? h.y : max(h.y + h.vy * resto, chaoEm(h.x, h.y + 0.1)); const p = P.acha('heroi', a, g.quadro); veste(heroi, p, x + g.dx, y + g.dy, Z_LUTA + 0.46, h.dir || 1, q); mundo.uHeroi.value.set(x, y, Z_LUTA); gx = x; gy = y; gz = Z_LUTA + 0.46;
     rabo.ha = !!p?.rabo; if (rabo.ha) { rabo.x = x + g.dx; rabo.y = y + g.dy; rabo.dx = p.rabo[0] * (h.dir || 1); rabo.dy = p.rabo[1]; }
     const pisca = ferida.tick(h) && floor(relogio * 14) % 2;
     if (h.acao === 'levar' && !heroi.morto) heroi.tf = CLARAO; heroi.morto = h.acao === 'levar'; heroi.u.uFlash.value = heroi.tf > 0 ? 0.6 : 0; heroi.tf -= dt; heroi.u.uFlashCor.value.setRGB(0.95, 0.42, 0.3);
-    if (pisca) orla(heroi, COR.ferido, 0.95); else orlaDoGato(h, relogio, orlaHeroi);
+    if (pisca) orla(heroi, COR.ferido, 0.95); else orlaDoGato(h, relogio, orlaHeroi); armaDoGato(h, relogio, armaHeroi);
     assombra(x + g.dx, y, 2.1);
   }
   const morna = new THREE.Color();
@@ -6804,7 +6823,7 @@ function criarElenco(cena) {
   function aquece(sim) { for (const s of [heroi, ...fila]) s.m.visible = sim; sombra.count = sim ? 1 : 0; }
   return { prepara, preparaSala, tick, aquece, entraSala, estado, tipos: P.tipos, poses: P.poses, tem: P.tem, envia: P.envia, reserva: P, malhas: fila, heroi, rabo, gestos, ferida, limpaGato };
 }
-return { __proto__: null, ALTO, PX, ataca, avisa, criarElenco, orlaDoGato, sala };
+return { __proto__: null, ALTO, PX, armaDoGato, ataca, avisa, brilhaPerfeita, criarElenco, orlaDoGato, sala };
 };
 
 D['src/jogo/falas-fio.js'] = async ($R, $L, $aqui) => {
@@ -9205,7 +9224,7 @@ const FOLEGOS = 2;
 const PAREDE = { perde: 0.78, fraca: 0.5, escorrega: 5.2, depressa: 15, agarra: 0.12, vx: 11.2, vy: 21.5, semMao: 0.12, folga: 0.1 };
 const TREPAR = { falta: 0.9, dura: 0.2, entra: 0.7 };
 
-const ESQ = { escala: 1.35, invul: 0.29, perfeita: 0.14, espera: 0.5, solta: 5, critico: 1 };
+const ESQ = { escala: 1.35, invul: 0.29, perfeita: 0.14, espera: 0.5, solta: 5, critico: 1, invulPerfeita: 0.3, esperaPerfeita: 0.2, furia: 0.22, furiaJunta: 0.1, descanso: 3 };
 
 const IMAN = { ve: 3.6, puxa: 0.7, encosta: 1.35 };
 const ELO = 0.28;
@@ -9332,7 +9351,7 @@ function criarHeroi(M) {
     ms: 0, mAtk: 0, mSalto: 0, mEsq: 0, mTruque: 0, mUsa: 0, coiote: 0, coParede: 0, ladoParede: 0, ultimaParede: 0, mesmaParede: 0, semMao: 0,
       tParede: 0, poeira: 0,
     elo: 1, eloT: 0, arUsados: 0, folegos: 0, duplo: true, esqAr: true, esqEspera: 0, esqUsadas: 0, saltou: false, ferro: false, mergulhoY: 0,
-    bateu: false, acertou: 0, castigo: 0, segura: 0, segurando: false, cheia: false, forca: 1, iman: 0, imanT: 0, esqX: 0, esqY: 0, perfeita: false,
+    bateu: false, acertou: 0, castigo: 0, segura: 0, segurando: false, cheia: false, forca: 1, iman: 0, imanT: 0, esqX: 0, esqY: 0, perfeita: false, perfeitaT: -9,
     ressaltos: 0, livre: false, trepaX: 0, trepaY: 0, trepaX0: 0, trepaY0: 0, tTrepa: 0, tPuxa: 0, puxaX: 0, puxaY: 0, nuvemX: 1e9, nuvemT: 0, nuvemN: 0,
   };
   const LIMPO = { ...I };
@@ -9469,7 +9488,8 @@ function criarHeroi(M) {
     if (h.vida <= 0 || h.emFuria || S.fase === 'vitoria' || S.chefe?.inimigo?.morto) return false;
     if (!op?.sempre) {
       if (h.acao === 'esquivar' && I.ms <= janelaPerfeita() && !I.perfeita && !plantadoNaNuvem(quem)) {
-        I.perfeita = true; h.critico = ESQ.critico; h.invul = max(h.invul, 0.45); I.esqEspera = 0; M.C.enche(0.16);
+        I.perfeita = true; h.critico = ESQ.critico; h.invul = max(h.invul, ESQ.invulPerfeita); M.C.enche(S.t - I.perfeitaT < ESQ.descanso ? ESQ.furiaJunta : ESQ.furia); I.perfeitaT = S.t;
+        if (!(h.minutos > 0)) I.esqEspera = ESQ.esperaPerfeita;
         ev('esquivaPerfeita', h.x, h.y, h.dir, { id: quem.id }); return false;
       }
       if (h.invul > 0) return false;
@@ -12781,31 +12801,47 @@ return { __proto__: null, arruma, cru, memoria, nomeVoz, pintado, preparaAmostra
 D['src/jogo/som-direcao.js'] = async ($R, $L, $aqui) => {
 
 const num = (v, d) => (Number.isFinite(v) ? v : d);
-const ABERTAS = [1, 0, 0, 0, 0];
+const ABERTAS = [1, 0, 0, 0];
+const ALTO = 3, TEMPO_CASA = ['telhados'];
+
+const NIVEL = { titulo: 4, descanso: 4, calma: 2, luta: -1.8, chefe: -0.5 }, GOLPES_CHEFE = -6;
 
 function salaElite(S) { const p = S?.percurso; if (p?.nos) for (const n of p.nos) if (n.id === p.atual) return !!n.elite; if (S?.inimigos) for (const i of S.inimigos) if (i.elite) return true; return false; }
 
+const temaDe = (no, limpas) => (no.tipo === 'luta' ? (no.elite ? 'elite' : limpas >= ALTO ? 'alto' : 'telhados') : no.tipo === 'descanso' ? 'casa' : no.tipo);
+function seguintesDe(S, tipo, alto) {
+  if (S?.fase === 'fim' || S?.fase === 'vitoria') return ['casa']; if (tipo === 'chefe') return ['vitoria']; const P = S?.percurso, no = P?.nos?.find((n) => n.id === P.atual); if (!no) return TEMPO_CASA;
+  const limpas = (S.salasLimpas ?? 0) + (no.tipo === 'luta' && S.fase !== 'recompensa' && S.fase !== 'escolha' && S.fase !== 'portas' && S.fase !== 'sair' ? 1 : 0), l = new Set(); for (const id of no.liga ?? []) { const q = P.nos.find((n) => n.id === id); if (q) l.add(temaDe(q, limpas)); } return l.size ? [...l] : alto ? ['alto'] : TEMPO_CASA;
+}
+
+const NADA = [], CHEFE = ['chefe'];
+function longeDe(S) { const nos = S?.percurso?.nos, no = nos?.find((n) => n.id === S.percurso.atual); if (!no?.liga || S.fase === 'fim' || S.fase === 'vitoria') return NADA; for (const n of nos) if (no.liga.includes(n.id)) for (const m of nos) if (m.tipo === 'chefe' && n.liga?.includes(m.id)) return CHEFE; return NADA; }
+
 function criarDirecao() {
-  const D = { sala: null, elite: false, tema: '', c1: 0, c2: 0, c3: 0, luta: false, acordados: 0, vivos: 0, fase: 0, chefe: false, caiu: false, ritmo: 1, chuva: 1, vento: 0.25, aperto: 0 };
-  D.zera = () => Object.assign(D, { sala: null, elite: false, tema: '', c1: 0, c2: 0, c3: 0, luta: false, fase: 0, chefe: false, caiu: false, ritmo: 1, aperto: 0 });
+  const D = { sala: null, elite: false, tema: '', parte: '', alto: false, seguintes: TEMPO_CASA, longe: NADA, c1: 0, c2: 0, c3: 0, luta: false, acordados: 0, vivos: 0, fase: 0, chefe: false, caiu: false, chuva: 1, vento: 0.25, aperto: 0, nivel: 0, golpes: 0 };
+  let eraFase = '', eraSala = '', eraSubida = -1; D.zera = () => Object.assign(D, { sala: null, elite: false, tema: '', parte: '', alto: false, c1: 0, c2: 0, c3: 0, luta: false, fase: 0, chefe: false, caiu: false, aperto: 0, nivel: 0, golpes: 0 });
   D.entraSala = (elite = false) => { D.sala = null; D.anuncia = elite; D.c1 = D.c2 = D.c3 = 0; D.fase = 0; D.chefe = D.caiu = false; };
   D.camadas = ABERTAS;
   D.passo = (dt, S) => {
     const fase = S?.fase ?? '', sala = S?.sala, tipo = sala?.tipo ?? (fase === 'casa' || fase === 'loja' || fase === 'descanso' ? fase : 'luta'), h = S?.heroi, a = ABERTAS;
-    let vivos = 0, acordados = 0; if (S?.inimigos) for (const i of S.inimigos) if (!i.morto) { vivos++; if (!i.dorme) acordados++; } D.vivos = vivos; D.acordados = acordados;
-    if ((sala ?? null) !== D.sala) { D.sala = sala ?? null; D.elite = !!D.anuncia && tipo === 'luta'; D.anuncia = false; } if (!D.elite && fase === 'luta') D.elite = tipo === 'luta' && salaElite(S);
-    const emLuta = fase === 'luta' && (acordados > 0 || (!sala && vivos > 0)), nivel = num(S?.combo?.nivel, 0), subida = num(S?.salasLimpas, 0); D.luta = emLuta;
+    const subida = num(S?.salasLimpas, 0); let vivos = 0, acordados = 0; if (S?.inimigos) for (const i of S.inimigos) if (!i.morto) { vivos++; if (!i.dorme) acordados++; } D.vivos = vivos; D.acordados = acordados;
+    if ((sala ?? null) !== D.sala) { D.sala = sala ?? null; D.elite = !!D.anuncia && tipo === 'luta'; D.alto = subida >= ALTO; D.anuncia = false; } if (!D.elite && fase === 'luta') D.elite = tipo === 'luta' && salaElite(S);
+    const emLuta = fase === 'luta' && (acordados > 0 || (!sala && vivos > 0)), nivel = num(S?.combo?.nivel, 0); D.luta = emLuta;
     let perto = 0; if (emLuta && h) for (const i of S.inimigos) if (!i.morto && !i.dorme && Math.abs(i.x - h.x) < 8 && Math.abs(i.y - h.y) < 5) perto++;
     const solta = h?.emFuria || h?.minutos > 0, alvo = !emLuta || solta ? 0 : Math.min(1, Math.max(0, perto - 2) / 5 + (h && h.vida <= h.vidaMax * 0.25 ? 0.4 : 0)); D.aperto += (alvo - D.aperto) * Math.min(1, dt / (alvo > D.aperto ? 0.6 : solta ? 0.12 : 2.5));
     D.c1 = emLuta ? 2.5 : D.c1 - dt; D.c2 = emLuta && (nivel >= 1 || acordados >= 8) ? 4 : D.c2 - dt; D.c3 = h?.emFuria || (emLuta && (h?.furia >= 1 || nivel >= 4)) ? 5 : D.c3 - dt;
-    a[1] = a[2] = a[3] = a[4] = 0; D.ritmo = 1;
-    if (fase === 'vitoria') D.tema = 'vitoria';
-    else if (fase === 'fim') {  }
-    else if (tipo === 'casa' || tipo === 'descanso') { D.tema = 'casa'; a[1] = tipo === 'casa' ? 1 : 0; a[2] = tipo === 'casa' ? 0 : 1; }
-    else if (tipo === 'loja') D.tema = 'loja';
-    else if (tipo === 'chefe') { if (D.caiu) D.tema = ''; else { D.tema = 'chefe'; const f = D.chefe || S?.chefe ? Math.max(1, num(S?.chefe?.fase, 0), D.fase) : 0; a[1] = f >= 1 ? 1 : 0; a[2] = f >= 2 ? 1 : 0; a[3] = f >= 3 || h?.emFuria ? 1 : 0; D.ritmo = f >= 3 ? 1.1 : 1; } }
-    else { D.tema = D.elite ? 'elite' : subida >= 2 ? 'telhados' : 'beco'; const q = D.c1 > 0 && fase === 'luta'; a[1] = q ? 1 : 0; a[2] = q && D.c2 > 0 ? 1 : 0; a[3] = q && D.c3 > 0 ? 1 : 0; a[4] = q ? 0 : 1; }
-    const dentro = tipo === 'loja' || tipo === 'descanso'; D.chuva = dentro ? 0.28 : tipo === 'casa' ? 1 : Math.max(0.45, 0.95 - subida * 0.1); D.vento = dentro ? 0.15 : tipo === 'casa' ? 0.2 : tipo === 'chefe' ? 1 : Math.min(0.95, 0.35 + subida * 0.13);
+    a[1] = a[2] = a[3] = 0; D.parte = '';
+    if (!S) D.tema = 'casa';
+    else if (fase === 'vitoria' || fase === 'fim') { D.tema = fase === 'fim' ? 'morte' : 'vitoria'; a[1] = a[2] = a[3] = 1; }
+    else if (tipo === 'casa' || tipo === 'descanso' || tipo === 'loja') { D.tema = tipo === 'loja' ? 'loja' : 'casa'; a[1] = a[2] = a[3] = tipo === 'descanso' ? 0 : 1; }
+    else if (tipo === 'chefe') {
+      const c = S.chefe, f = D.chefe || c ? Math.max(1, num(c?.fase, 0), D.fase) : 0, dorme = !f || fase !== 'luta' || c?.inimigo?.est === 'entrar'; D.tema = D.caiu ? '' : 'chefe';
+      D.parte = f > 1 ? 'fase' + Math.min(3, f) : dorme ? 'chega' : 'fase1'; a[1] = 1; a[2] = f >= 2 || !dorme ? 1 : 0; a[3] = f >= 3 || h?.emFuria ? 1 : 0;
+    } else { D.tema = D.elite ? 'elite' : D.alto ? 'alto' : 'telhados'; const q = D.c1 > 0 && fase === 'luta'; a[1] = q ? 1 : 0; a[2] = q && D.c2 > 0 ? 1 : 0; a[3] = q && D.c3 > 0 ? 1 : 0; }
+    D.nivel = !S ? NIVEL.titulo : tipo === 'chefe' && D.tema === 'chefe' ? NIVEL.chefe : D.tema === 'casa' && tipo === 'descanso' ? NIVEL.descanso : D.c1 > 0 && fase === 'luta' ? NIVEL.luta - 2 * D.aperto : NIVEL.calma;
+    D.golpes = tipo === 'chefe' && fase === 'luta' ? GOLPES_CHEFE : 0;
+    if (fase !== eraFase || sala?.id !== eraSala || subida !== eraSubida) { eraFase = fase; eraSala = sala?.id; eraSubida = subida; D.seguintes = seguintesDe(S, tipo, D.alto); D.longe = longeDe(S); }
+    const dentro = tipo === 'loja' || tipo === 'descanso'; D.chuva = dentro ? 0.28 : fase === 'fim' ? 0.7 : tipo === 'casa' ? 1 : Math.max(0.45, 0.95 - subida * 0.1); D.vento = dentro ? 0.15 : tipo === 'casa' ? 0.2 : tipo === 'chefe' ? 0.5 : Math.min(0.95, 0.35 + subida * 0.13);
   };
   return D;
 }
@@ -12820,7 +12856,7 @@ const bronze = (k, t, f, d, v) => [[0.5, 0.6, 1], [1, 0.9, 0.85], [1.19, 0.7, 0.
 const unhas = (k, t, f, d, v, r = 60) => { k.rui({ t, f: [[0, f * 1.2], [d, f * 0.8]], q: 2.2, a: 0.006, s: d * 0.4, d: d * 0.55, v, am: [r, 0.9, 'sawtooth'] }); k.rui({ t, f: [[0, f * 2.3], [d, f * 1.7]], q: 3, a: 0.004, d: d * 0.7, v: v * 0.5, am: [r * 1.31, 0.9, 'sawtooth'] }); };
 
 const EFEITOS_LUTA = {
-  quebraPostura: E(-9, { n: 4, g: 'sistema', pri: 8, rev: 0.4, baixa: 0.55, max: 2, livre: 1, var: 0, intervalo: 0.12 }, [
+  quebraPostura: E(-10, { n: 4, g: 'sistema', pri: 8, rev: 0.4, baixa: 0.55, max: 2, livre: 1, var: 0, intervalo: 0.12 }, [
     (k, v) => { estalo(k, 0, 5200, 1.7, 0.02); [0, 0.016, 0.03, 0.052].forEach((t, i) => osso(k, t, pal(v + i, [2100, 1500, 1850, 1200]), 1.1 - i * 0.18)); k.rui({ t: 0.004, tipo: 'highpass', f: 3800, q: 0.7, d: 0.07, a: 0.001, v: 0.9 }); },
     (k, v) => { const s = k.sujo(2.2); k.tom({ t: 0.03, f: [[0, pal(v, [220, 205, 235, 196])], [0.16, 55], [0.6, 36.7]], d: 0.62, v: 1.5, para: s }); k.rui({ t: 0.03, tipo: 'lowpass', f: [[0, 4200], [0.2, 420]], q: 0.7, d: 0.26, v: 0.8 }); ferro(k, 0.03, pal(v, [440, 415, 466, 440]), 0.7, 0.3); },
     (k, v) => { [[69, 74, 81, 86], [69, 77, 81, 89], [64, 74, 81, 86], [69, 74, 77, 93]][v].forEach((m, i) => k.fm({ t: 0.07 + i * 0.045, f: 440 * 2 ** ((m - 69) / 12), r: 2.76, i: 0.9, id: 0.09, d: 0.55 - i * 0.05, v: 0.26 })); [50, 57, 62].forEach((m) => k.nota('sujo', m, 0.075, 0.4, 0.4)); cacos(k, 0.06, 12, 0.5, 2300, 0.3); }]),
@@ -12841,12 +12877,12 @@ const EFEITOS_LUTA = {
   brasaBate: E(-20, { n: 4, g: 'poder', pri: 2, max: 3, rev: 0.14, var: 0.07 }, [(k) => estalo(k, 0, 2100, 1, 0.02), (k, v) => { k.rui({ f: [[0, 5200], [0.3, pal(v, [2300, 2600, 2000, 2450])]], q: 0.6, a: 0.004, d: 0.34, v: 1 }); baque(k, 0, 150, 60, 0.08, 0.7); }, (k) => { for (let i = 0; i < 7; i++) estalo(k, 0.03 + k.R() * 0.35, 1800 + k.R() * 4200, 0.5, 0.008); }]),
   nuvem: E(-25, { n: 4, g: 'poder', pri: 1, max: 2, rev: 0.25, var: 0.06, intervalo: 0.1 }, [(k) => estalo(k, 0, 800, 0.3, 0.02), (k, v) => k.rui({ f: [[0, 380], [0.25, pal(v, [1050, 1200, 920, 1120])], [0.8, 420]], q: 0.6, a: 0.18, s: 0.1, d: 0.5, v: 1, cor: 'rosa' }), (k, v) => k.rui({ t: 0.1, f: pal(v, [4200, 4700, 3800, 4400]), q: 0.8, a: 0.2, d: 0.5, v: 0.22 })]),
   corda: E(-20, { n: 4, g: 'poder', pri: 3, rev: 0.3, max: 2, var: 0.05 }, [(k) => estalo(k, 0, 1200, 0.5, 0.015), (k, v) => { k.rui({ f: [[0, pal(v, [820, 900, 760, 860])], [0.35, 1250]], q: 7, a: 0.03, s: 0.2, d: 0.14, v: 2, am: [pal(v, [41, 48, 36, 44]), 0.95, 'sawtooth'] }); k.tom({ f: [[0, 210], [0.35, 330]], a: 0.04, s: 0.2, d: 0.12, v: 0.12, tipo: 'sawtooth', vib: [41, 30] }); }, (k, v) => bronze(k, 0.28, pal(v, [196, 185, 208, 190]), 0.7, 0.12)]),
-  sombra: E(-19, { n: 3, g: 'aviso', pri: 5, rev: 0.2, max: 2, var: 0.03 }, [(k) => estalo(k, 0, 900, 0.5, 0.02), (k, v) => { k.rui({ f: [[0, 520], [0.6, pal(v, [2100, 2350, 1900])]], q: 2.6, a: 0.5, d: 0.08, v: 1.1 }); k.tom({ f: [[0, pal(v, [880, 932, 831])], [0.6, 392]], a: 0.45, d: 0.1, v: 0.2, tipo: 'triangle', vib: [9, 14] }); }, (k) => k.tom({ t: 0.1, f: [[0, 60], [0.5, 90]], a: 0.4, d: 0.1, v: 0.5 })]),
+  sombra: E(-22.5, { n: 3, g: 'aviso', pri: 5, rev: 0.2, max: 2, var: 0.03 }, [(k) => estalo(k, 0, 900, 0.5, 0.02), (k, v) => { k.rui({ f: [[0, 520], [0.6, pal(v, [2100, 2350, 1900])]], q: 1.8, a: 0.12, s: 0.36, d: 0.1, v: 1.8 }); k.tom({ f: [[0, pal(v, [1760, 1865, 1661])], [0.6, 880]], a: 0.05, s: 0.42, d: 0.12, v: 0.7, tipo: 'triangle', vib: [11, 60] }); }, (k) => k.tom({ t: 0.06, f: [[0, 90], [0.5, 140]], a: 0.3, d: 0.12, v: 0.25 })]),
   sinoBate: E(-8.5, { n: 4, g: 'poder', pri: 7, rev: 0.5, baixa: 0.45, max: 2, var: 0.02 }, [(k) => { estalo(k, 0, 2600, 1.6, 0.04); osso(k, 0, 700, 0.8); }, (k, v) => { bronze(k, 0.002, pal(v, [146.8, 138.6, 155.6, 130.8]), 2, 0.75); k.tom({ f: [[0, 170], [0.2, 38]], d: 0.45, v: 1.4, para: k.sujo(2) }); }, (k, v) => { cacos(k, 0.05, 10 + v, 0.5, 900, 0.4); bronze(k, 0.17, pal(v, [155.6, 146.8, 164.8, 138.6]), 0.8, 0.2); }]),
   crava: E(-13, { n: 4, g: 'impacto', pri: 5, rev: 0.25, max: 2, var: 0.04 }, [(k) => { estalo(k, 0, 3600, 1.5, 0.018); osso(k, 0, 1100, 0.6); }, (k, v) => { baque(k, 0, 210, 62, 0.12, 1.2); ferro(k, 0.001, pal(v, [554, 587, 523, 571]), 0.35, 0.5); }, (k, v) => { const f = pal(v, [233, 247, 220, 240]); k.tom({ t: 0.02, f: [[0, f], [0.5, f * 0.94]], a: 0.004, d: 0.5, v: 0.5, tipo: 'triangle', vib: [21, f * 0.12] }); k.tom({ t: 0.02, f: f * 2.71, d: 0.35, v: 0.2, vib: [21, f * 0.2] }); cacos(k, 0.04, 6, 0.25, 1500, 0.25); }]),
   rebenta: E(-9.5, { n: 4, g: 'poder', pri: 6, rev: 0.35, baixa: 0.35, max: 2, var: 0.03 }, [(k) => { estalo(k, 0, 6800, 1.6, 0.02); estalo(k, 0.03, 4200, 1.2, 0.03); }, (k, v) => { const s = k.sujo(2.4); k.rui({ t: 0.02, tipo: 'lowpass', f: [[0, 5200], [0.15, 1400], [0.7, 160]], q: 0.7, d: 0.7, v: 1.2, para: s }); k.tom({ t: 0.02, f: [[0, pal(v, [170, 155, 185, 162])], [0.3, 36]], d: 0.55, v: 1.4, para: s }); k.tom({ f: [[0, pal(v, [3100, 3500, 2700, 3300])], [0.06, 520], [0.11, 1800], [0.22, 140]], d: 0.22, v: 0.5, tipo: 'sawtooth', vib: [83, 280], para: k.sujo(3) }); }, (k) => { for (let i = 0; i < 12; i++) estalo(k, 0.1 + k.R() * 0.7, 2400 + k.R() * 5000, 0.5, 0.01); k.rui({ t: 0.12, f: [[0, 4200], [0.5, 1800]], q: 1, d: 0.45, v: 0.4, am: [61, 1, 'square'] }); }]),
   chefeEntra: E(-8, { n: 3, g: 'sistema', pri: 9, rev: 0.6, baixa: 0.8, max: 1, var: 0, livre: 1 }, [(k) => { estalo(k, 0, 1900, 1.4, 0.05); k.nota('timpano', 38, 0, 1, 1); }, (k, v) => { bronze(k, 0, pal(v, [73.4, 73.4, 77.8]), 3.4, 0.9); bronze(k, 0.9, pal(v, [77.8, 69.3, 73.4]), 2.6, 0.6); k.tom({ f: [[0, 90], [0.4, 32]], d: 1, v: 1, para: k.sujo(2) }); }, (k, v) => { [38, 45, 50, pal(v, [53, 51, 53])].forEach((m) => k.nota('sujo', m, 0.92, 1.3, 0.55)); [62, 65, pal(v, [70, 68, 69])].forEach((m) => k.nota('coro', m, 0.95, 1.6, 0.45)); cacos(k, 0.1, 9, 0.9, 800, 0.25); }]),
-  chefeFase: E(-8.5, { n: 6, zonas: 2, g: 'sistema', pri: 9, rev: 0.5, baixa: 0.7, max: 1, var: 0, livre: 1 }, [(k, v) => { estalo(k, 0, 3300, 1.6, 0.04); if (v > 2) [0, 0.03, 0.07, 0.12].forEach((t, i) => osso(k, t, 1900 - i * 280, 1.1)); k.nota('bombo', 60, 0, 0.5, 1.2); }, (k, v) => { const f = pal(v, [98, 92.5, 103.8]) * (v > 2 ? 1.189 : 1); bronze(k, 0, f, v > 2 ? 1.1 : 2.2, 0.8); if (v > 2) { ferro(k, 0.05, 277, 0.8, 0.5); k.rui({ t: 0.04, f: [[0, 5200], [0.4, 900]], q: 1, d: 0.4, v: 1, am: [57, 0.9, 'sawtooth'] }); } k.tom({ f: [[0, 160], [0.4, 31]], d: 0.8, v: 1.4, para: k.sujo(2.2) }); }, (k, v) => { const r = v > 2 ? 41 : 38; [0, 7, 12, 15].forEach((m) => k.nota('sujo', r + m, 0.06, 0.9, 0.5)); [24, 27, 31].forEach((m) => k.nota('coro', r + m, 0.1, 1.2, 0.5)); k.nota('prato', 60, 0, 1.4, 0.7); }]),
+  chefeFase: E(-10.5, { n: 6, zonas: 2, g: 'sistema', pri: 9, rev: 0.5, baixa: 0.7, max: 1, var: 0, livre: 1 }, [(k, v) => { estalo(k, 0, 3300, 1.6, 0.04); if (v > 2) [0, 0.03, 0.07, 0.12].forEach((t, i) => osso(k, t, 1900 - i * 280, 1.1)); k.nota('bombo', 60, 0, 0.5, 1.2); }, (k, v) => { const f = pal(v, [98, 92.5, 103.8]) * (v > 2 ? 1.189 : 1); bronze(k, 0, f, v > 2 ? 1.1 : 2.2, 0.8); if (v > 2) { ferro(k, 0.05, 277, 0.8, 0.5); k.rui({ t: 0.04, f: [[0, 5200], [0.4, 900]], q: 1, d: 0.4, v: 1, am: [57, 0.9, 'sawtooth'] }); } k.tom({ f: [[0, 160], [0.4, 31]], d: 0.8, v: 1.4, para: k.sujo(2.2) }); }, (k, v) => { const r = v > 2 ? 41 : 38; [0, 7, 12, 15].forEach((m) => k.nota('sujo', r + m, 0.06, 0.9, 0.5)); [24, 27, 31].forEach((m) => k.nota('coro', r + m, 0.1, 1.2, 0.5)); k.nota('prato', 60, 0, 1.4, 0.7); }]),
   chefeCai: E(-7, { n: 3, g: 'sistema', pri: 9, rev: 0.6, baixa: 0.9, max: 1, var: 0, livre: 1 }, [(k) => { estalo(k, 0, 2800, 1.7, 0.05); [0, 0.04, 0.09].forEach((t, i) => osso(k, t, 900 - i * 150, 1.1)); }, (k, v) => { const s = k.sujo(2.4); k.tom({ f: [[0, 150], [0.7, 27]], d: 1.5, v: 1.5, para: s }); [[0, 146.8, 1.6], [0.42, 130.8, 1.5], [0.78, 110, 1.6], [1.3, 73.4, 2.8]].forEach(([t, f, d], i) => bronze(k, t * pal(v, [1, 1.1, 0.92]), f, d, 0.5 + i * 0.12)); baque(k, 1.32, 120, 34, 0.5, 1.2); }, (k, v) => { cacos(k, 0.15, 22, 1.7, 900, 0.4); [50, 57, 62, 66].forEach((m) => k.nota('coroO', m, 1.6, 1.8, 0.4)); k.rui({ t: 1.32, tipo: 'lowpass', f: [[0, 1600], [1, 150]], q: 0.6, d: 1.1, v: 0.8 }); }]),
 };
 return { __proto__: null, EFEITOS_LUTA };
@@ -12870,19 +12906,19 @@ const EFEITOS_R2 = {
   escorrega: E(-28, { n: 5, g: 'passos', pri: 1, max: 1, var: 0.05, intervalo: 0.16 }, [(k, v) => { for (let i = 0, t = 0; i < 7; i++, t += 0.026 + k.R() * 0.016) k.rui({ t, f: pal(v, [760, 820, 700, 790, 860]) * (1 + k.R() * 0.3), q: 5, a: 0.002, d: 0.016, v: 1.5 }); }, (k) => cacos(k, 0.05, 3, 0.18, 1500, 0.15)]),
   saltoParede: E(-23, { ...V4, pri: 2, max: 1, var: 0.05 }, [(k, v) => { [0, 0.012, 0.022].forEach((t) => estalo(k, t, 3200, 0.7, 0.006)); madeira(k, 0.026, pal(v, [262, 277, 247, 270]), 1.1, 0.09); }, (k, v) => k.tom({ t: 0.03, f: [[0, 260], [0.12, pal(v, [540, 570, 510, 555])]], a: 0.01, d: 0.12, v: 0.6, tipo: 'triangle' }), (k) => { cacos(k, 0.07, 4, 0.16, 1100, 0.3); aba(k, 0.13, 560, 0.4, 0.05); }]),
   lanca: E(-22, { ...V4, g: 'impacto', pri: 2, max: 2, rev: 0.12, var: 0.05 }, [(k, v) => [0, 0.075, 0.17].forEach((t, i) => aba(k, t, pal(v, [420, 450, 390, 435]) * (1 - i * 0.14), 1 - i * 0.22, 0.055)), (k, v) => k.tom({ f: [[0, pal(v, [300, 320, 280, 310])], [0.1, 520], [0.26, 380]], a: 0.02, d: 0.24, v: 0.35, tipo: 'triangle', vib: [12, 45] })]),
-  esquiva: E(-23, { ...V4, pri: 2, var: 0.05 }, [(k) => { agua(k, 0, 0.9, 3); estalo(k, 0, 1300, 0.6, 0.02); }, (k, v) => { k.rui({ t: 0.005, f: [[0, 1050], [0.2, pal(v, [560, 610, 520, 585])]], q: 2.6, a: 0.008, s: 0.08, d: 0.13, v: 1.5, am: [pal(v, [104, 118, 92, 110]), 0.9, 'sawtooth'] }); k.tom({ f: [[0, 230], [0.15, 150]], a: 0.006, d: 0.15, v: 0.35, tipo: 'triangle' }); }, (k) => aba(k, 0.19, 480, 0.5, 0.07)]),
+  esquiva: E(-21.5, { ...V4, pri: 3, var: 0.05 }, [(k, v) => { aba(k, 0, pal(v, [640, 690, 600, 665]), 1.7, 0.05); estalo(k, 0, 1500, 1, 0.012); agua(k, 0.004, 0.7, 2); }, (k, v) => { k.rui({ t: 0.005, f: [[0, 1050], [0.2, pal(v, [560, 610, 520, 585])]], q: 2.6, a: 0.006, s: 0.05, d: 0.12, v: 1.2, am: [pal(v, [104, 118, 92, 110]), 0.9, 'sawtooth'] }); k.tom({ f: [[0, 230], [0.15, 150]], a: 0.006, d: 0.15, v: 0.35, tipo: 'triangle' }); }, (k) => aba(k, 0.17, 420, 0.4, 0.06)]),
   esquivaAr: E(-22, { ...V4, pri: 2, var: 0.03 }, [(k, v) => [0, 0.052, 0.094, 0.127, 0.152].forEach((t, i) => aba(k, t, pal(v, [560, 600, 520, 580]) * (1 + i * 0.2), 0.45 + i * 0.07, 0.034)), (k, v) => { estalo(k, 0.175, pal(v, [1500, 1650, 1380, 1580]), 1.5, 0.012); aba(k, 0.176, 640, 1.5, 0.1); }, (k, v) => k.rui({ t: 0.19, tipo: 'lowpass', f: [[0, 900], [0.2, 300]], q: 0.8, a: 0.01, d: 0.18, v: 0.5, cor: 'rosa', am: [pal(v, [21, 24, 19, 22]), 0.9] })]),
   corte1: E(-23, { ...V6, var: 0.05 }, [(k) => estalo(k, 0, 1500, 0.3, 0.01), (k, v) => { ferro(k, 0.012, pal(v, [392, 415, 370, 404, 381, 427]), 0.17, 0.42); k.rui({ f: [[0, 420], [0.06, 1150], [0.13, 460]], q: 1.7, a: 0.035, d: 0.08, v: 1 }); }, (k) => aba(k, 0.03, 380, 0.4, 0.05)]),
   corte2: E(-22.5, { ...V6, var: 0.05 }, [(k) => estalo(k, 0, 1900, 0.3, 0.01), (k, v) => { ferro(k, 0.004, pal(v, [523, 554, 494, 538, 508, 566]), 0.13, 0.42); ferro(k, 0.05, pal(v, [587, 622, 554, 604, 571, 635]), 0.12, 0.25); k.rui({ f: [[0, 1300], [0.09, 520]], q: 2, a: 0.012, d: 0.09, v: 0.8 }); }, (k) => aba(k, 0.06, 460, 0.35, 0.05)]),
   corte3: E(-19, { ...V4, pri: 3, var: 0.04 }, [(k) => aba(k, 0, 330, 0.8, 0.08), (k, v) => { ferro(k, 0.03, pal(v, [294, 311, 277, 302]), 0.4, 0.5); k.rui({ f: [[0, 240], [0.12, 900], [0.24, 300]], q: 1.4, a: 0.08, d: 0.15, v: 1.2 }); }, (k, v) => k.tom({ f: [[0, 110], [0.2, 58]], a: 0.05, d: 0.18, v: 0.7 })]),
   corteAr: E(-23, { n: 8, zonas: 2, var: 0.04 }, [(k) => aba(k, 0, 700, 0.6, 0.04), (k, v) => { const f = pal(v, [698, 740, 659, 720]) * (v > 3 ? 1.189 : 1); ferro(k, 0.01, f, 0.09, 0.5); k.tom({ t: 0.01, f: [[0, f * 0.5], [0.07, f * 0.72]], d: 0.07, a: 0.006, v: 0.45, tipo: 'triangle' }); }, (k, v) => aba(k, v > 3 ? 0.07 : 0.095, 520, 0.4, 0.04)]),
-  acerto1: E(-17.5, { ...V6, g: 'impacto', pri: 3, max: 2, var: 0.05 }, [(k, v) => osso(k, 0, pal(v, [560, 600, 520, 580, 540, 620]), pal(v, [1, 0.6, 1.4, 0.8, 1.2, 0.5])), (k, v) => { k.tom({ f: [[0, pal(v, [250, 290, 222, 272, 238, 305])], [0.05, pal(v, [130, 150, 118, 138, 124, 142])]], d: pal(v, [0.07, 0.055, 0.08, 0.06, 0.075, 0.05]), v: 1.2 }); k.rui({ tipo: 'lowpass', f: [[0, pal(v, [1800, 2500, 1400, 2100, 1600, 2800])], [0.05, 500]], q: 0.7, d: 0.05, v: pal(v, [0.9, 1.2, 0.7, 1.1, 0.8, 1.3]) }); }]),
-  acerto2: E(-15.5, { ...V6, g: 'impacto', pri: 3, max: 2, rev: 0.15, var: 0.05 }, [(k, v) => { osso(k, 0, pal(v, [980, 1040, 920, 1010, 950, 1070]), 0.8); estalo(k, 0, 2600, 0.6, 0.01); }, (k, v) => { ferro(k, 0.002, pal(v, [415, 440, 392, 427, 404, 453]), 0.2, 0.55); k.tom({ f: [[0, 230], [0.08, 110]], d: 0.09, v: 0.9 }); }, (k, v) => osso(k, 0.055, pal(v, [700, 740, 660, 720, 680, 760]), 0.55)]),
+  acerto1: E(-16.5, { ...V6, g: 'impacto', pri: 3, max: 2, var: 0.05 }, [(k, v) => osso(k, 0, pal(v, [560, 600, 520, 580, 540, 620]), pal(v, [1, 0.6, 1.4, 0.8, 1.2, 0.5])), (k, v) => { k.tom({ f: [[0, pal(v, [250, 290, 222, 272, 238, 305])], [0.05, pal(v, [130, 150, 118, 138, 124, 142])]], d: pal(v, [0.07, 0.055, 0.08, 0.06, 0.075, 0.05]), v: 1.2 }); k.tom({ f: [[0, pal(v, [168, 180, 156, 174, 162, 186])], [0.06, 74]], d: 0.13, a: 0.001, v: 1.3 }); k.rui({ tipo: 'lowpass', f: [[0, pal(v, [1800, 2500, 1400, 2100, 1600, 2800])], [0.05, 500]], q: 0.7, d: 0.05, v: pal(v, [0.9, 1.2, 0.7, 1.1, 0.8, 1.3]) }); }]),
+  acerto2: E(-15.5, { ...V6, g: 'impacto', pri: 3, max: 2, rev: 0.15, var: 0.05 }, [(k, v) => { osso(k, 0, pal(v, [980, 1040, 920, 1010, 950, 1070]), 0.8); estalo(k, 0, 2600, 0.6, 0.01); }, (k, v) => { ferro(k, 0.002, pal(v, [415, 440, 392, 427, 404, 453]), 0.2, 0.55); k.tom({ f: [[0, 215], [0.09, 70]], d: 0.16, a: 0.001, v: 1.7 }); }, (k, v) => osso(k, 0.055, pal(v, [700, 740, 660, 720, 680, 760]), 0.55)]),
   armadura: E(-17, { ...V4, g: 'impacto', pri: 4, rev: 0.06, max: 1, var: 0.04, intervalo: 0.07 }, [(k, v) => { madeira(k, 0, pal(v, [185, 196, 175, 190]), 1.3, 0.05); k.tom({ t: 0.004, f: pal(v, [554, 587, 523, 571]), d: 0.05, v: 0.7, tipo: 'square', para: k.sujo(1.5) }); }, (k, v) => { madeira(k, 0.075, pal(v, [185, 196, 175, 190]) * 1.06, 1, 0.07); k.tom({ t: 0.078, f: pal(v, [587, 622, 554, 605]), d: 0.09, v: 0.5, tipo: 'square', para: k.sujo(1.5) }); }]),
   aterraPesada: E(-19, { ...V4, pri: 3, max: 1, rev: 0.16, var: 0.04 }, [(k) => { agua(k, 0, 1.3, 6); osso(k, 0, 520, 0.6); }, (k, v) => { baque(k, 0, pal(v, [210, 222, 198, 215]), 84, 0.17, 1); aba(k, 0.06, 380, 0.9, 0.1); }, (k) => { aba(k, 0.16, 300, 0.5, 0.1); cacos(k, 0.05, 3, 0.2, 1400, 0.2); }]),
   gatoCai: E(-15, { n: 3, g: 'sistema', pri: 8, rev: 0.35, max: 1, var: 0.02, livre: 1 }, [(k, v) => { baque(k, 0, pal(v, [165, 176, 156]), 70, 0.16, 1.2); osso(k, 0, 430, 0.8); agua(k, 0.005, 1.1, 5); aba(k, 0.02, 320, 0.9, 0.1); }, (k, v) => { baque(k, 0.13, 130, 74, 0.1, 0.5); aba(k, 0.13, 420, 0.7, 0.12); ferro(k, 0.135, pal(v, [440, 466, 415]), 0.35, 0.4); ferro(k, 0.215, pal(v, [494, 523, 466]), 0.22, 0.18); }, (k, v) => [0.34, 0.47, 0.57, 0.64].forEach((t, i) => k.fm({ t, f: pal(v, [2350, 2490, 2217]) * (1 + i * 0.012), r: 1.52, i: 1.1, d: 0.13, v: 0.2 - i * 0.04 }))]),
-  acertoAr: E(-16, { ...V6, g: 'impacto', pri: 4, rev: 0.12, max: 2, var: 0.05 }, [(k, v) => osso(k, 0, pal(v, [1250, 1330, 1180, 1290, 1220, 1370]), 0.9), (k, v) => { k.tom({ f: [[0, 210], [0.07, pal(v, [390, 410, 370, 400, 380, 420])]], d: 0.09, v: 1.1, tipo: 'triangle' }); k.rui({ f: 900, q: 1.4, d: 0.04, v: 0.8 }); }, (k, v) => ferro(k, 0.004, pal(v, [830, 880, 784, 850, 808, 900]), 0.12, 0.2)]),
-  acertoMergulho: E(-12.5, { ...V4, g: 'impacto', pri: 5, rev: 0.16, max: 1, var: 0.04 }, [(k, v) => { estalo(k, 0, 1700, 1, 0.02); osso(k, 0, pal(v, [640, 680, 600, 660]), 0.8); }, (k, v) => { k.tom({ f: [[0, pal(v, [620, 660, 580, 640])], [0.1, 170], [0.16, 120]], d: 0.17, v: 1.3, para: k.sujo(2.4), tipo: 'triangle' }); k.rui({ t: 0.07, tipo: 'lowpass', f: [[0, 2600], [0.12, 500]], q: 0.8, a: 0.004, d: 0.11, v: 0.9 }); }, (k, v) => [0.07, 0.115].forEach((t, i) => osso(k, t, pal(v + i, [1020, 860, 940, 1080]), 0.8))]),
+  acertoAr: E(-16, { ...V6, g: 'impacto', pri: 4, rev: 0.12, max: 2, var: 0.05 }, [(k, v) => osso(k, 0, pal(v, [1250, 1330, 1180, 1290, 1220, 1370]), 0.9), (k, v) => { k.tom({ f: [[0, 210], [0.07, pal(v, [390, 410, 370, 400, 380, 420])]], d: 0.1, v: 1.3, tipo: 'triangle' }); k.tom({ f: [[0, 120], [0.06, 205]], d: 0.09, a: 0.001, v: 0.8 }); k.rui({ f: 900, q: 1.4, d: 0.04, v: 0.8 }); }, (k, v) => ferro(k, 0.004, pal(v, [830, 880, 784, 850, 808, 900]), 0.12, 0.2)]),
+  acertoMergulho: E(-12.5, { ...V4, g: 'impacto', pri: 5, rev: 0.16, max: 1, var: 0.04 }, [(k, v) => { estalo(k, 0, 1700, 1, 0.02); osso(k, 0, pal(v, [640, 680, 600, 660]), 0.8); }, (k, v) => { k.tom({ f: [[0, pal(v, [620, 660, 580, 640])], [0.1, 170], [0.16, 120]], d: 0.17, v: 1, para: k.sujo(2.4), tipo: 'triangle' }); k.tom({ f: [[0, 180], [0.14, 56]], d: 0.26, a: 0.001, v: 1.6 }); k.rui({ t: 0.07, tipo: 'lowpass', f: [[0, 2600], [0.12, 500]], q: 0.8, a: 0.004, d: 0.11, v: 0.9 }); }, (k, v) => [0.07, 0.115].forEach((t, i) => osso(k, t, pal(v + i, [1020, 860, 940, 1080]), 0.8))]),
   acertoEco: E(-24, { ...V4, g: 'impacto', pri: 2, rev: 0.4, max: 2, var: 0.05 }, [(k) => estalo(k, 0, 4200, 0.25, 0.008), (k, v) => { const f = pal(v, [932, 988, 880, 960]); k.fm({ f, r: 1.41, i: 1.2, d: 0.16, v: 0.5 }); k.fm({ t: 0.05, f: f * 0.84, r: 1.41, i: 1, d: 0.2, v: 0.3 }); }, (k) => k.rui({ t: 0.01, tipo: 'highpass', f: 5200, q: 0.7, d: 0.09, v: 0.25 })]),
   forte: E(-15, { n: 12, zonas: 4, g: 'impacto', pri: 5, rev: 0.2, baixa: 0.12, max: 1, var: 0.02, intervalo: 0.06 }, [
     (k, v) => { const z = v / 3 | 0; if (z === 0) unhas(k, 0, pal(v, [1500, 1620, 1400]), 0.13, 1.3, 70); if (z === 1) { estalo(k, 0, 900, 1.2, 0.03); [0, 0.018, 0.04].forEach((t) => estalo(k, t, 1500 + k.R() * 900, 0.9, 0.014)); } if (z === 2) estalo(k, 0, 6000, 0.5, 0.008); if (z === 3) osso(k, 0, pal(v, [420, 450, 395]), 1.2); },
@@ -12893,7 +12929,7 @@ const EFEITOS_R2 = {
     if (z === 1) [0, 0.013, 0.03, 0.041].forEach((t) => k.rui({ t, f: 1900 + k.R() * 900 + a * 150, q: 7, d: 0.018, a: 0.0006, v: 1.6 })); if (z === 2) [0, 0.045, 0.082, 0.112, 0.15].forEach((t, i) => k.rui({ t, tipo: 'highpass', f: 2600 - i * 180 + a * 150, q: 0.8, a: 0.006, d: 0.02, v: 1 - i * 0.13 }));
     if (z === 3) { osso(k, 0, 520 + a * 45, 0.9); cacos(k, 0.02, 5, 0.12, 1300, 0.7); } if (z === 4) bronze(k, 0, 261 + a * 17, 0.35, 0.5); }]),
   impactoMergulho: E(-13, { ...V4, g: 'impacto', pri: 4, rev: 0.18, baixa: 0.15, max: 1, var: 0.04 }, [(k) => { estalo(k, 0, 1100, 1.2, 0.025); agua(k, 0.01, 1.3, 5); }, (k, v) => { const s = k.sujo(2.6); k.tom({ f: [[0, pal(v, [185, 196, 174, 190])], [0.14, 72]], d: 0.2, v: 1.2, para: s }); k.rui({ tipo: 'lowpass', f: [[0, 2600], [0.16, 420]], q: 0.7, d: 0.18, v: 1 }); }, (k, v) => { cacos(k, 0.04, 5 + v, 0.28, 1200, 0.35); aba(k, 0.12, 420, 0.5, 0.1); }]),
-  golpeChao: E(-16, { ...V4, g: 'impacto', pri: 3, rev: 0.16, max: 1, var: 0.05 }, [(k) => estalo(k, 0, 2400, 1, 0.014), (k, v) => { ferro(k, 0, pal(v, [262, 277, 247, 270]), 0.24, 0.6); k.rui({ f: [[0, 1400], [0.08, 500]], q: 1, d: 0.09, v: 1 }); }, (k) => cacos(k, 0.03, 5, 0.18, 1900, 0.5)]),
+  golpeChao: E(-16, { ...V4, g: 'impacto', pri: 3, rev: 0.16, max: 1, var: 0.05 }, [(k) => estalo(k, 0, 2400, 1, 0.014), (k, v) => { ferro(k, 0, pal(v, [262, 277, 247, 270]), 0.24, 0.6); k.rui({ f: [[0, 1400], [0.08, 500]], q: 1, d: 0.09, v: 1 }); baque(k, 0, pal(v, [170, 182, 160, 175]), 60, 0.18, 1.3); }, (k) => cacos(k, 0.03, 5, 0.18, 1700, 0.35)]),
   corpoPedra: E(-14.5, { ...V4, g: 'impacto', pri: 4, rev: 0.2, max: 1, var: 0.05 }, [(k) => { osso(k, 0, 480, 1); osso(k, 0.03, 390, 0.7); }, (k, v) => { madeira(k, 0, pal(v, [150, 160, 141, 156]), 1.4, 0.16); k.rui({ tipo: 'lowpass', f: [[0, 1500], [0.2, 260]], q: 0.8, d: 0.2, v: 0.9 }); }, (k, v) => cacos(k, 0.05, 9 + v, 0.4, 750, 0.7)]),
   impactoChefe: E(-11, { ...V4, g: 'impacto', pri: 7, rev: 0.4, baixa: 0.3, max: 1, var: 0.02 }, [(k) => { estalo(k, 0, 1600, 1.6, 0.04); osso(k, 0, 560, 1); }, (k, v) => { const s = k.sujo(2.8); k.tom({ f: [[0, pal(v, [150, 158, 142, 154])], [0.25, 55]], d: 0.45, v: 1.3, para: s }); bronze(k, 0.004, pal(v, [185, 196, 175, 190]), 0.9, 0.5); }, (k, v) => cacos(k, 0.06, 12, 0.6, 700, 0.5)]),
   cargaCheia: E(-18, { n: 3, pri: 4, rev: 0.12, max: 1, var: 0, intervalo: 0.2, livre: 1 }, [(k) => estalo(k, 0, 2600, 0.5, 0.01), (k, v) => { madeira(k, 0, pal(v, [440, 440, 466]), 1, 0.16); k.tom({ t: 0.09, f: pal(v, [659, 659, 698]), d: 0.42, v: 0.9, tipo: 'triangle', vib: [13, 9] }); k.tom({ t: 0.09, f: pal(v, [662, 662, 701]), d: 0.4, v: 0.5 }); }, (k) => ferro(k, 0.09, 659, 0.12, 0.25)]),
@@ -12916,9 +12952,9 @@ const EFEITOS_R2 = {
   ondaRebenta: E(-17, { ...V4, g: 'poder', pri: 3, rev: 0.2, max: 1, var: 0.04 }, [(k) => osso(k, 0, 430, 0.8), (k, v) => { k.rui({ f: [[0, 800], [0.2, 340]], q: 0.9, d: 0.22, v: 1 }); madeira(k, 0, pal(v, [170, 180, 160, 176]), 0.8, 0.12); }, (k) => cacos(k, 0.02, 12, 0.45, 1050, 0.6)]),
   nuvemFim: E(-29, { n: 3, g: 'poder', pri: 0, max: 1, rev: 0.25, var: 0.06, intervalo: 0.2 }, [(k, v) => k.rui({ f: [[0, pal(v, [3400, 3700, 3100])], [0.5, 900]], q: 0.7, a: 0.02, d: 0.5, v: 0.8 })]),
   avisa: E(-16.5, { n: 18, zonas: 6, g: 'aviso', pri: 7, rev: 0.1, max: 2, var: 0.015, intervalo: 0.05, livre: 1 }, [
-    (k, v) => { const f = pal(v % 3, [2960, 3136, 2794]); k.fm({ f, r: 1.51, i: 0.8, id: 0.05, d: 0.2, v: 0.5 }); estalo(k, 0, 3600, 0.8, 0.01); },
+    (k, v) => { const f = pal(v % 3, [2349, 2489, 2217]); k.fm({ f, r: 1.51, i: 0.8, id: 0.05, d: 0.2, v: 0.5 }); estalo(k, 0, 3600, 0.8, 0.01); },
     (k, v) => { const z = v / 3 | 0, a = 1 + (v % 3 - 1) * 0.05, D = 0.3;
-      if (z === 0) [0, 0.06, 0.12].forEach((t, i) => unhas(k, t, (1500 + i * 260) * a, 0.05, 1.2, 90));
+      if (z === 0) [0, 0.06, 0.12].forEach((t, i) => unhas(k, t, (1150 + i * 220) * a, 0.05, 1.2, 90));
       if (z === 1) k.tom({ f: [[0, 520 * a], [0.07, 640 * a], [D, 1650 * a]], a: 0.02, s: 0.16, d: 0.12, v: 0.8, tipo: 'triangle', vib: [27, 90] });
       if (z === 2) { k.tom({ f: [[0, 2500 * a], [D, 980 * a]], a: 0.015, s: 0.17, d: 0.13, v: 0.7 }); k.rui({ f: [[0, 3000], [D, 1200]], q: 5, a: 0.02, s: 0.16, d: 0.12, v: 0.7 }); }
       if (z === 3) for (let i = 0, t = 0; i < 5; i++, t += 0.085 - i * 0.012) lata(k, t, (980 + i * 95) * a, 0.06, 0.55);
@@ -12963,7 +12999,7 @@ const EFEITOS_SALA = {
   compra: E(-17, { n: 4, g: 'ui', pri: 6, rev: 0.25, max: 2, ui: 1, livre: 1, var: 0.01 }, [(k) => { madeira(k, 0, 280, 0.7); estalo(k, 0, 3600, 0.6); }, (k, v) => { for (let i = 0; i < 5; i++) osso(k, 0.03 + i * 0.038 + k.R() * 0.01, pal(v + i, [1900, 2300, 1700, 2100]), 0.75); guizo(k, 0.23, pal(v, [2093, 2217, 1976, 2349]), 0.8, 4); }, (k, v) => pal(v, [[69, 74], [65, 74], [69, 77], [66, 74]]).forEach((m, i) => k.nota('cravo', m, 0.23 + i * 0.07, 0.4, 0.5))]),
   semDinheiro: E(-21, { n: 3, g: 'ui', pri: 5, rev: 0.12, max: 1, ui: 1, livre: 1, var: 0.02 }, [(k) => estalo(k, 0, 900, 0.7, 0.02), (k, v) => [0, 0.12].forEach((t, i) => { madeira(k, t, pal(v, [165, 155, 175]) * (1 - i * 0.09), 1); }), (k, v) => { k.nota('cravo', 50, 0, 0.12, 0.6); k.nota('cravo', pal(v, [45, 44, 45]), 0.12, 0.2, 0.6); }]),
   cura: E(-17.5, { n: 4, g: 'premio', pri: 5, rev: 0.25, max: 1, var: 0.01, livre: 1 }, [(k) => LAMBE.forEach((t) => estalo(k, t, 1500 + k.R() * 500, 0.4, 0.01)), (k, v) => LAMBE.forEach((t, i) => { const f = pal(v + i, [430, 520, 390, 470]); k.tom({ t, f: [[0, f], [0.05, f * 1.9]], d: 0.05, a: 0.008, v: 0.7 }); k.rui({ t, f: [[0, 1200], [0.06, 2600]], q: 1.6, a: 0.02, d: 0.05, v: 0.7 }); }), (k, v) => { [50, 57, 62, 66].forEach((m, i) => k.nota('coroO', m, 0.1 + i * 0.05, 0.8, 0.5)); pal(v, [[74, 78], [69, 74], [74, 81], [66, 74]]).forEach((m, i) => k.nota('sino', m, 0.42 + i * 0.1, 0.8, 0.35)); }]),
-  guizo: E(-20, { n: 6, g: 'premio', pri: 4, rev: 0.22, max: 3, var: 0.02, livre: 1, intervalo: 0.05 }, [(k) => estalo(k, 0, 8200, 0.3, 0.005), (k, v) => guizo(k, 0, pal(v, [2349, 2637, 2217, 2489, 2794, 2093]), 1, 3 + (v % 2)), (k, v) => guizo(k, 0.13, pal(v, [3136, 3520, 2960, 3322, 3729, 2794]), 0.35, 2)]),
+  guizo: E(-20, { n: 6, g: 'premio', pri: 4, rev: 0.22, max: 3, var: 0.02, livre: 1, intervalo: 0.05 }, [(k) => estalo(k, 0, 8200, 0.3, 0.005), (k, v) => guizo(k, 0, 2349.32, 1, 3 + (v % 2)), (k, v) => guizo(k, 0.13, pal(v, [3520, 4698.6, 3520, 3520, 4698.6, 3520]), pal(v, [0.35, 0.25, 0.2, 0.42, 0.35, 0.28]), 2)]),
   canto: E(-17, { n: 3, g: 'sistema', pri: 5, rev: 0.6, baixa: 0.3, max: 1, var: 0, livre: 1 }, [(k) => estalo(k, 0, 2600, 0.3, 0.02), (k, v) => pal(v, [[62, 69, 70, 69], [74, 69, 70, 74], [62, 65, 69, 74]]).forEach((m, i) => { k.nota('sino', m, i * 0.13, 0.9, 0.6 - i * 0.05); k.nota('cravo', m, i * 0.13, 0.4, 0.4); }), (k) => { [50, 57].forEach((m) => k.nota('coroO', m, 0.1, 1.1, 0.45)); k.rui({ t: 0.1, f: [[0, 2400], [0.5, 6500]], q: 1.6, a: 0.3, d: 0.4, v: 0.14 }); }]),
   trancado: E(-20, { n: 3, g: 'ui', pri: 3, rev: 0.3, max: 1, livre: 1, var: 0.03 }, [(k) => estalo(k, 0, 1900, 0.8, 0.014), (k, v) => [0, 0.09].forEach((t) => { ferro(k, t, pal(v, [262, 277, 247]), 0.2, 0.4); elo(k, t + 0.02, 2100, 0.6); }), (k) => { for (let i = 0; i < 4; i++) elo(k, 0.12 + i * 0.05, 1700 + k.R() * 900, 0.35); }]),
   janela: E(-17, { n: 3, g: 'sistema', pri: 6, rev: 0.45, baixa: 0.3, max: 2, var: 0, livre: 1 }, [(k) => { estalo(k, 0, 2900, 1.1, 0.01); madeira(k, 0.012, 620, 0.5); }, (k, v) => { k.tom({ t: 0.05, f: [[0, 98], [0.4, 100]], a: 0.25, s: 0.2, d: 0.5, v: 0.22, tipo: 'sawtooth', para: k.sujo(1.4) }); k.tom({ t: 0.03, f: [[0, 2900], [0.2, 4300]], a: 0.05, d: 0.3, v: 0.05 }); [57, 62, 66].forEach((m, i) => k.nota('coroO', m, 0.12 + i * 0.12, 1.4, 0.55)); }, (k, v) => pal(v, [[69, 74, 78], [66, 74, 81], [62, 69, 78]]).forEach((m, i) => k.nota('sino', m, 0.2 + i * 0.16, 1.2, 0.5))]),
@@ -12989,17 +13025,17 @@ const EFEITOS = {
     (k, v) => { k.tom({ f: [[0, 170], [0.03, 92]], d: 0.04, v: 0.55 }); k.rui({ f: pal(v, [620, 780, 540, 700, 860]), q: 1.1, d: 0.04, a: 0.003, v: 0.9 }); },
     (k, v) => agua(k, 0.012, 0.75, 1 + (v % 3))]),
   aterra: E(-26, { pri: 1, var: 0.07 }, [(k) => estalo(k, 0, 1700, 1), (k, v) => baque(k, 0, pal(v, [190, 165, 215]), 58, 0.13, 1), (k, v) => { agua(k, 0.01, 1.1, 3 + v); pano(k, 0.03, 620, 0.13, 0.4); }]),
-  perfeita: E(-13, { pri: 6, rev: 0.4, baixa: 0.5, livre: 1, max: 1, var: 0.01 }, [
-    (k, v) => { estalo(k, 0, 6500, 0.9); k.fm({ f: pal(v, [2349, 2637, 2093]), r: 1.51, i: 1.4, id: 0.2, d: 0.55, v: 0.5 }); },
-    (k, v) => { k.rui({ f: [[0, 7000], [0.5, 420], [0.75, 90]], q: 1.8, a: 0.03, s: 0.2, d: 0.5, v: 1.1 }); k.tom({ f: [[0, pal(v, [880, 784, 988])], [0.65, 44]], d: 0.6, a: 0.02, s: 0.1, v: 0.5, tipo: 'sawtooth', para: k.sujo(1.5) }); },
-    (k) => { [55, 57.5].forEach((f) => k.tom({ t: 0.35, f, d: 0.75, a: 0.15, v: 0.55 })); k.nota('coroO', 50, 0.25, 0.6, 0.25); }]),
+  perfeita: E(-13, { pri: 6, rev: 0.3, livre: 1, max: 1, var: 0 }, [
+    (k) => { estalo(k, 0, 3200, 1.3, 0.012); k.tom({ f: [[0, 230], [0.1, 73.4]], d: 0.24, a: 0.001, v: 1.5 }); },
+    (k, v) => { [[1, 0.5], [2, pal(v, [0.34, 0.24, 0.4])], [3, pal(v, [0.12, 0.2, 0.08])]].forEach(([m, a], i) => k.fm({ t: 0.004 + i * pal(v, [0.02, 0.028, 0.014]), f: 1174.66 * m, r: 1.5, i: 0.7, id: 0.12, d: 0.5 - i * 0.12, v: a })); },
+    (k, v) => k.rui({ t: 0.02, f: [[0, pal(v, [3400, 3000, 3800])], [0.3, 260]], q: 1.3, a: 0.02, s: 0.06, d: 0.26, v: 1 })]),
   estalo: E(-20, { pri: 5, rev: 0.2, livre: 1, max: 1 }, [(k) => k.rui({ f: [[0, 500], [0.09, 6500]], q: 1.4, a: 0.085, d: 0.012, v: 0.9 }), (k, v) => { estalo(k, 0.095, 3600, 1.3, 0.02); k.tom({ t: 0.095, f: [[0, pal(v, [760, 680, 850])], [0.05, 95]], d: 0.09, v: 1 }); }, (k) => k.rui({ t: 0.1, f: [[0, 2600], [0.22, 7800]], q: 0.8, a: 0.02, d: 0.24, v: 0.3 })]),
   acerto3: E(-11.5, { g: 'impacto', pri: 4, var: 0.04, rev: 0.22, baixa: 0.15 }, [
     (k, v) => { estalo(k, 0, pal(v, [4300, 5000, 3700]), 1.3, 0.024); osso(k, 0, 1500, 0.6); },
     (k, v) => { const s = k.sujo(2); k.tom({ f: [[0, pal(v, [235, 255, 215])], [0.13, 44]], d: 0.3, v: 1.35, para: s }); k.rui({ f: [[0, 2300], [0.13, 300]], q: 0.7, d: 0.17, v: 1.1 }); [0.003, 0.03, 0.062].forEach((t, i) => osso(k, t, pal(v + i, [920, 1250, 1080]), 0.9 - i * 0.2)); },
     (k, v) => { ferro(k, 0.002, pal(v, [440, 470, 415]), 0.6, pal(v, [0.24, 0.24, 0.36])); cacos(k, 0.09, 5 + v, 0.22, 1500, 0.22); pano(k, 0.05, 640, 0.18, 0.35, 32); }]),
-  corpo: E(-21.5, { n: 4, g: 'impacto', pri: 2, var: 0.09, rev: 0.16, intervalo: 0.05 }, [(k) => estalo(k, 0, 1300, 0.5, 0.012), (k, v) => { k.rui({ tipo: 'lowpass', f: [[0, 1500], [0.1, 240]], q: 0.7, d: 0.14, v: 1 }); k.tom({ f: [[0, pal(v, [175, 158, 192, 166])], [0.07, 66]], d: 0.12, v: 0.8 }); }, (k, v) => { pano(k, 0.04, pal(v, [620, 540, 700, 580]), 0.16, 0.45, 24); agua(k, 0.05, 0.6, 2 + (v % 2)); }]),
-  dano: E(-14, { g: 'dano', pri: 9, rev: 0.14, baixa: 0.35, max: 1 }, [(k) => { estalo(k, 0, 1300, 1.2, 0.03); osso(k, 0, 620, 0.5); }, (k, v) => { k.tom({ f: [[0, 205], [0.11, 52]], d: 0.2, v: 1.2 }); const f = pal(v, [560, 620, 510]); k.voz({ t: 0.015, f: [[0, f], [0.05, f * 1.55], [pal(v, [0.24, 0.18, 0.3]), f * 0.82]], F: [[0, 520, 2100, 3300], [0.07, 980, 1700, 3100], [0.24, 480, 1000, 2700]], a: 0.012, s: 0.07, d: 0.18, v: 0.9, sujo: 1.6, vib: [27, 14] }); }, (k) => { [311, 330].forEach((f) => k.tom({ t: 0.02, f, d: 0.35, v: 0.12, tipo: 'triangle' })); pano(k, 0.08, 600, 0.2, 0.4); }]),
+  corpo: E(-18, { n: 4, g: 'impacto', pri: 3, max: 2, var: 0.07, rev: 0.16, intervalo: 0.05 }, [(k, v) => { osso(k, 0, pal(v, [760, 690, 830, 720]), 0.9); osso(k, 0.024, pal(v, [540, 590, 500, 560]), 0.7); }, (k, v) => { k.rui({ tipo: 'lowpass', f: [[0, 1700], [0.1, 240]], q: 0.7, a: 0.001, d: 0.13, v: 0.8 }); k.tom({ f: [[0, pal(v, [190, 172, 208, 180])], [0.08, 68]], d: 0.17, a: 0.001, v: 1.3 }); }, (k, v) => { pano(k, 0.04, pal(v, [620, 540, 700, 580]), 0.16, 0.45, 24); agua(k, 0.05, 0.6, 2 + (v % 2)); }]),
+  dano: E(-14, { g: 'dano', pri: 9, rev: 0.14, baixa: 0.35, max: 1 }, [(k) => { estalo(k, 0, 1500, 2, 0.026); osso(k, 0, 620, 1.1); }, (k, v) => { k.tom({ f: [[0, 235], [0.12, 62]], d: 0.26, a: 0.001, v: 2.5 }); const f = pal(v, [560, 620, 510]); k.voz({ t: 0.035, f: [[0, f], [0.05, f * 1.55], [pal(v, [0.24, 0.18, 0.3]), f * 0.82]], F: [[0, 520, 2100, 3300], [0.07, 980, 1700, 3100], [0.24, 480, 1000, 2700]], a: 0.012, s: 0.07, d: 0.18, v: 0.75, sujo: 1.6, vib: [27, 14] }); }, (k) => { [311, 330].forEach((f) => k.tom({ t: 0.02, f, d: 0.35, v: 0.12, tipo: 'triangle' })); pano(k, 0.08, 600, 0.2, 0.4); }]),
   morteGato: E(-11, { g: 'sistema', pri: 9, rev: 0.5, baixa: 0.9, max: 1, livre: 1, var: 0 }, [
     (k) => { estalo(k, 0, 1500, 1.2, 0.05); k.tom({ f: [[0, 150], [0.4, 34]], d: 0.8, v: 1.2 }); },
     (k, v) => { const f = pal(v, [540, 500, 590]); k.voz({ t: 0.05, f: [[0, f], [0.16, f * 1.37], [1.05, f * 0.43]], F: [[0, 420, 2100, 3200], [0.22, 950, 1650, 3000], [1.05, 380, 780, 2500]], a: 0.04, s: 0.35, d: 0.75, v: 0.5, vib: [6, 13], sujo: 1.3 }); [[62, 0.55], [57, 0.95], [53, 1.35], [50, 1.75]].forEach(([m, t]) => { k.nota('cravo', m, t, 1.2, 0.7); k.nota('sujo', m - 12, t, 0.4, 0.4); }); },
@@ -13039,6 +13075,63 @@ function pinta(ctx, saida, nome, v, so = -1) {
   E.camadas.forEach((f, i) => { if (so < 0 || so === i) f(k, v); }); return k;
 }
 return { __proto__: null, EFEITOS, NOMES, pinta };
+};
+
+D['src/jogo/som-gravada.js'] = async ($R, $L, $aqui) => {
+
+const TEMAS = ['casa', 'telhados', 'alto', 'elite', 'loja', 'chefe', 'morte', 'vitoria'];
+const TAXA_PEQUENO = 32000;
+const ESPERAS = [2, 4, 8, 15, 30];
+const cede = () => new Promise((f) => setTimeout(f, 0));
+
+function porScript(tema) {
+  return new Promise((ok, mal) => {
+    if (typeof document === 'undefined') return mal(new Error('sem página'));
+    const s = document.createElement('script'); s.async = true; s.fetchPriority = 'low'; s.src = new URL(`../musica/${tema}.js`, $aqui).href;
+    s.onload = () => { s.remove(); const T = globalThis.SETE_MUSICA?.[tema]; if (!T) return mal(new Error('ficheiro sem tema')); delete globalThis.SETE_MUSICA[tema]; ok(T); };
+    s.onerror = () => { s.remove(); mal(new Error('não chegou')); }; document.head.append(s);
+  });
+}
+async function bytes(texto) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(texto).buffer;
+  const n = texto.length, o = new Uint8Array(n / 4 * 3 - (texto.endsWith('==') ? 2 : texto.endsWith('=') ? 1 : 0)), P = 65536; let k = 0;
+  for (let i = 0, v = 0; i < n; i += P) { const s = atob(texto.slice(i, i + P)); for (let j = 0; j < s.length; j++) o[k++] = s.charCodeAt(j); if (++v % 8 === 0) await cede(); }
+  return o.buffer;
+}
+const certa = (T) => T && T.bpm > 0 && T.compasso > 0 && T.partes && Object.values(T.partes).length > 0 && Object.values(T.partes).every((p) => p.s > 0 && p.camadas?.length > 0);
+
+function criarEstante({ traz = porScript, descodifica = (ctx, b) => ctx.decodeAudioData(b), relogio = () => performance.now() / 1000 } = {}) {
+  const L = new Map(); const avisados = new Set();
+  function pede(tema) {
+    const v = L.get(tema); if (v && (v.estado !== 'falhou' || relogio() < v.volta)) return v.promessa;
+    const x = { estado: 'vem', falhas: v?.falhas ?? 0, volta: 0, ficha: null, partes: {}, promessa: null }; L.set(tema, x);
+    x.promessa = (async () => {
+      const T = await traz(tema); if (!certa(T)) throw new Error('tema mal feito'); const nomes = Object.keys(T.partes);
+      for (const n of nomes) { const p = T.partes[n]; x.partes[n] = { nome: n, i: nomes.indexOf(n), s: p.s, laco: p.laco !== false, segue: p.segue ?? null, bpm: p.bpm ?? T.bpm, folga: p.folga ?? 0, mp3: [], bufs: p.camadas.map(() => null), vem: [], feitas: 0, vez: 0, pedido: null }; for (const c of p.camadas) { x.partes[n].mp3.push(await bytes(c)); await cede(); } }
+      x.ficha = { bpm: T.bpm, compasso: T.compasso, nomes }; x.estado = 'cá';
+    })().catch((e) => falha(tema, x, e)); return x.promessa;
+  }
+  function falha(tema, x, e) { if (L.get(tema) !== x) return; x.estado = 'falhou'; x.partes = {}; x.ficha = null; x.volta = relogio() + ESPERAS[Math.min(ESPERAS.length - 1, x.falhas++)]; if (!avisados.has(tema)) { avisados.add(tema); console.info('música: falta', tema, '-', e?.message ?? e); } }
+
+  let pequenoCtx = null;
+  function prepara(ctx, tema, parte, pequeno = false, soBase = false) {
+    const x = L.get(tema), p = x?.partes[parte]; if (!p) return Promise.resolve(); if (p.pedido) return p.pedido;
+    const c = pequeno && typeof OfflineAudioContext !== 'undefined' ? (pequenoCtx ??= new OfflineAudioContext(2, 1, TAXA_PEQUENO)) : ctx, meu = p.vez, vale = () => p.vez === meu;
+    const uma = async (i) => { if (!vale()) return; const b = await descodifica(c, p.mp3[i].slice(0)); if (vale()) { p.bufs[i] = b; p.feitas++; } };
+    const base = (p.vem[0] ??= uma(0).catch((e) => { if (vale()) falha(tema, x, e); })); if (soBase) return base;
+    return (p.pedido = base.then(() => Promise.all(p.bufs.slice(1).map((_, i) => uma(i + 1).catch(() => { if (vale()) p.feitas++; })))));
+  }
+  const parte = (tema, n) => L.get(tema)?.partes[n];
+  function esvazia(p) { if (!p.vem.length) return; p.vez++; p.pedido = null; p.vem.length = 0; p.feitas = 0; p.bufs.fill(null); }
+  return {
+    pede, prepara, parte, tem: (t) => L.get(t)?.estado === 'cá', ficha: (t) => L.get(t)?.ficha ?? null, estado: (t) => L.get(t)?.estado ?? '',
+    base: (t, n) => !!parte(t, n)?.bufs[0], toda: (t, n) => { const p = parte(t, n); return !!p && p.feitas >= p.bufs.length; },
+    arruma(temaFica, parteFica) { for (const [t, x] of L) { if (!temaFica(t)) { if (x.estado !== 'falhou') L.delete(t); continue; } for (const n in x.partes) if (!parteFica(t, n)) esvazia(x.partes[n]); } },
+    memoria() { let som = 0, mp3 = 0; for (const x of L.values()) for (const p of Object.values(x.partes)) { for (const b of p.bufs) if (b) som += b.length * b.numberOfChannels * 4; for (const b of p.mp3) mp3 += b.byteLength; } return { MB: +(som / 1048576).toFixed(1), mp3MB: +(mp3 / 1048576).toFixed(1), temas: [...L].filter(([, x]) => x.estado === 'cá').map(([t]) => t) }; },
+  };
+}
+const ESTANTE = criarEstante();
+return { __proto__: null, ESTANTE, TEMAS, bytes, criarEstante };
 };
 
 D['src/jogo/som-kit.js'] = async ($R, $L, $aqui) => {
@@ -13106,27 +13199,29 @@ return { __proto__: null, E, RE, agua, baque, cacos, estalo, ferro, kit, osso, p
 D['src/jogo/som-mesa.js'] = async ($R, $L, $aqui) => {
 const $0 = await $R('src/jogo/som-amostras.js');
 const { sala } = $0;
-const teto = () => { const n = 4097, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x) * 2; c[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.19 * Math.tanh((a - 0.7) / 0.19)); } return c; };
+const teto = () => { const n = 4097, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x) * 2; c[i] = Math.sign(x) * (a < 0.64 ? a : 0.64 + 0.19 * Math.tanh((a - 0.64) / 0.19)); } return c; };
 
-const FAMILIAS = { aviso: [2.5, 180, 0], dano: [1.5, 45, 0], gato: [0, 60, -2], impacto: [-1, 45, -4], bicho: [-2, 120, -3], poder: [-2, 70, -4], premio: [-3, 90, -4], sistema: [-1.5, 40, -2], fundo: [-1, 60, 0] };
+const FAMILIAS = { aviso: [5.5, 180, 0], dano: [1.5, 45, 0], gato: [0, 60, -2], impacto: [-1, 45, -6], bicho: [-2, 170, -3], poder: [-2, 80, -4], premio: [-3, 120, -4], sistema: [-1.5, 40, -2], fundo: [-1, 60, 0] };
 function montaMesa(ctx, vol, pequeno = false) {
   const g = (v = 1, para) => { const x = ctx.createGain(); x.gain.value = v; if (para) x.connect(para); return x; };
   const passa = (f, para, q = 0.4) => { const x = ctx.createBiquadFilter(); x.type = 'lowpass'; x.frequency.value = f; x.Q.value = q; x.connect(para); return x; };
   const cauda = (de, para, volta) => { const a = ctx.createDelay(0.5), b = ctx.createDelay(0.5), f = passa(2600, b); a.delayTime.value = 0.173; b.delayTime.value = 0.239; de.connect(g(0.7, a)); a.connect(g(volta, f)); b.connect(g(volta, a)); const e = ctx.createStereoPanner(), d = ctx.createStereoPanner(); e.pan.value = -0.7; d.pan.value = 0.7; a.connect(e).connect(para); b.connect(d).connect(para); };
   const lim = ctx.createWaveShaper(); lim.curve = teto(); lim.connect(ctx.destination);
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.14;
-  comp.connect(g(0.29, lim));
-  const corta = ctx.createBiquadFilter(); corta.type = 'highpass'; corta.frequency.value = pequeno ? 110 : 38; corta.Q.value = 0.7; corta.connect(pequeno ? g(1.26, comp) : comp);
+  comp.connect(g(0.36, lim));
+  const corta = ctx.createBiquadFilter(); corta.type = 'highpass'; corta.frequency.value = pequeno ? 110 : 38; corta.Q.value = 0.7; corta.connect(pequeno ? g(1.1, comp) : comp);
   const geral = g(vol.geral, corta);
   const cala = g(1, geral), direto = g(1, cala), fFita = passa(19000, cala), gFita = g(0, fFita), fita = ctx.createDelay(4); fita.connect(gFita);
   const mundo = g(1, direto); mundo.connect(fita);
-  const mVol = g(vol.musica, mundo), mAperto = g(1, mVol), mBaixa = g(1, mAperto), mFiltro = passa(19000, mBaixa), mRev = ctx.createConvolver(); mRev.buffer = sala(ctx, 0.6, 0.4, 2); mRev.connect(g(0.7, mFiltro)); cauda(mRev, g(0.7, mFiltro), 0.55);
+  const mVol = g(vol.musica, mundo), mAperto = g(1, mVol), mBaixa = g(1, mAperto), mMedios = ctx.createBiquadFilter(), mFiltro = passa(19000, mMedios), mRev = ctx.createConvolver(); mRev.buffer = sala(ctx, 0.6, 0.4, 2); mRev.connect(g(0.7, mFiltro)); cauda(mRev, g(0.7, mFiltro), 0.55);
+  mMedios.type = 'peaking'; mMedios.frequency.value = 2300; mMedios.Q.value = 0.5; mMedios.gain.value = 0; mMedios.connect(mBaixa);
   const aVol = g(vol.ambiente, g(0.4, mundo)), gChuva = g(0, aVol), gVento = g(0, aVol);
   const eCala = g(1, g(1.4, geral)), eVol = g(vol.efeitos, eCala), eJogo = g(1, eVol), eLento = passa(19000, eJogo, 0.9), eRev = ctx.createConvolver(); eRev.buffer = sala(ctx, 0.5, 0.45, 9); eRev.connect(g(0.7, eJogo)); cauda(eRev, g(0.7, eJogo), 0.42);
   const eq = (tipo, f, q, db, para) => { const x = ctx.createBiquadFilter(); x.type = tipo; x.frequency.value = f; x.Q.value = q; x.gain.value = db; x.connect(para); return x; };
   const familia = {}; for (const [n, [db, corta, cova]] of Object.entries(FAMILIAS)) { const f = (familia[n] = { baixa: [], sai: [] }); for (const [rota, para] of [['mundo', eLento], ['livre', eJogo]]) { const b = g(1, para); f.baixa.push(b.gain); f.sai.push(b); let e = b; if (cova) e = eq('peaking', 2600, 0.8, cova, e); if (corta) e = eq('highpass', corta, 0.7, 0, e); f[rota] = g(10 ** (db / 20), e); } }
+  const golpes = (db) => { for (const n of ['impacto', 'sistema', 'poder', 'gato', 'aviso']) for (const r of ['mundo', 'livre']) desliza(ctx, familia[n][r].gain, 10 ** ((FAMILIAS[n][0] + db * (n === 'aviso' ? 0.4 : 1)) / 20), 0.3); };
   const tom = ctx.createConstantSource(); tom.offset.value = 0; tom.start();
-  return { g, passa, comp, geral, cala, direto, fita, gFita, fFita, mVol, mAperto, mBaixa, mFiltro, mRev, aVol, gChuva, gVento, eCala, eVol, eJogo, eLento, eRev, tom, familia };
+  return { g, passa, comp, geral, cala, direto, fita, gFita, fFita, mVol, mAperto, mBaixa, mMedios, mFiltro, mRev, aVol, gChuva, gVento, eCala, eVol, eJogo, eLento, eRev, tom, familia, golpes };
 }
 const desliza = (ctx, p, v, k = 0.05, t = ctx.currentTime) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); };
 const reta = (ctx, p, v, s, t = ctx.currentTime) => { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + s); };
@@ -13150,71 +13245,101 @@ function criaFita(ctx, G) {
       const t = ctx.currentTime + em, f = G.eLento.frequency, o = G.tom.offset; f.cancelScheduledValues(t); o.cancelScheduledValues(t);
       if (sim) { f.setValueAtTime(9000, t); f.exponentialRampToValueAtTime(1500, t + 0.14); o.setValueAtTime(0, t); o.linearRampToValueAtTime(-850, t + 0.16); } else { f.setValueAtTime(1500, t); f.exponentialRampToValueAtTime(19000, t + 0.05); o.setTargetAtTime(0, t, 0.012); }
     },
-    zera() { naFita = false; livre = 0; for (const [p, v] of [[G.gFita.gain, 0], [G.direto.gain, 1], [G.fita.delayTime, 0], [G.fFita.frequency, 19000], [G.eLento.frequency, 19000], [G.tom.offset, 0], [G.cala.gain, 1], [G.eCala.gain, 1], [G.mBaixa.gain, 1], [G.mAperto.gain, 1], [G.mFiltro.frequency, 19000], ...Object.values(G.familia).flatMap((f) => f.baixa.map((p) => [p, 1]))]) crava(ctx, p, v); },
+    zera() { naFita = false; livre = 0; for (const [p, v] of [[G.gFita.gain, 0], [G.direto.gain, 1], [G.fita.delayTime, 0], [G.fFita.frequency, 19000], [G.eLento.frequency, 19000], [G.tom.offset, 0], [G.cala.gain, 1], [G.eCala.gain, 1], [G.mBaixa.gain, 1], [G.mAperto.gain, 1], [G.mMedios.gain, 0], [G.mFiltro.frequency, 19000], ...Object.values(G.familia).flatMap((f) => f.baixa.map((p) => [p, 1]))]) crava(ctx, p, v); },
   };
 }
 return { __proto__: null, FAMILIAS, crava, criaFita, desliza, montaMesa, reta };
 };
 
 D['src/jogo/som-musica.js'] = async ($R, $L, $aqui) => {
-const $0 = await $R('src/jogo/som-amostras.js');
-const { nota, zona, temAmostra } = $0;
-const $1 = await $R('src/jogo/som-partitura.js');
-const { compila } = $1;
-const $2 = await $R('src/jogo/som-temas.js');
-const { TEMAS } = $2;
-const $3 = await $R('src/jogo/som-mesa.js');
-const { reta } = $3;
-const { min, max, ceil } = Math;
-const AVANCO = 1.1;
+const $0 = await $R('src/jogo/som-gravada.js');
+const { ESTANTE } = $0;
+const { min, max, ceil, floor } = Math;
+const GANHO = 1.3;
+const COMPASSO_MAX = 2.6, CEDO = 0.08, ANTES = 0.03, ABRE = 0.015, FECHA = 1.6;
+const FRASE = 4;
+const SEMPRE = 'morte';
+const DE_LUTA = new Set(['telhados', 'alto', 'elite', 'chefe']);
+const SUPLENTE = { chefe: 'elite', elite: 'telhados', alto: 'telhados', telhados: 'casa', loja: 'casa', vitoria: 'casa', morte: 'casa' }, SO_BASE = [1];
 
-const feitos = {};
-const partitura = (n) => (feitos[n] ??= compila(TEMAS[n]));
-function zonasDe(n) { const z = new Map(); for (const e of partitura(n).ev) z.set(e.i + zona(e.i, e.m), [e.i, zona(e.i, e.m)]); return [...z.values()]; }
+function criarMusica({ ctx, G, pequeno = false, estante = ESTANTE }) {
+  let palco = null, querido = '', acabou = '', seguintes = [], longe = [], pedidas = [], tArruma = 0; const velhos = [], lembra = {}, agora = () => ctx.currentTime, sr = ctx.sampleRate, certo = (t) => ceil(t * sr - 1e-6) / sr;
 
-function criarMusica({ ctx, G, offline }) {
-  let palco = null, querido = '', prontos = new Set(); const agora = () => ctx.currentTime;
-  const pronto = (n) => prontos.has(n) || (zonasDe(n).every(([i, z]) => temAmostra(i, z)) && prontos.add(n) && true);
-
-  function criaPalco(n, abertas, t0) {
-    const c = partitura(n), gan = TEMAS[n].ganho, seco = G.g(gan, G.mFiltro), rev = G.g(gan, G.mRev), bomba = G.g(1, seco), nc = max(...c.pistas.map((p) => p.c)) + 1;
-    const camadas = Array.from({ length: nc }, (_, i) => { const v = i ? (abertas?.[i] ? 1 : 0) : 1; return { s: G.g(v, i ? bomba : seco), r: G.g(v, rev), alvo: v, fecha: 0 }; });
-    const caixas = {}, bombas = [bomba.gain], bombeia = (para) => { const x = G.g(1, para); bombas.push(x.gain); return x; }, CB = (i) => (caixas[i] ??= i ? bombeia(camadas[i].s) : camadas[0].s);
-    const pistas = c.pistas.map((p) => { const e = G.g(p.v), pan = ctx.createStereoPanner(); pan.pan.value = max(-0.85, min(0.85, p.p * 1.7)); e.connect(pan).connect(/baixo|coro|pleno/.test(p.inst) ? CB(p.c) : camadas[p.c].s); pan.connect(G.g(p.r, camadas[p.c].r)); return e; });
-    return { nome: n, c, un: c.un, seco, rev, camadas, pistas, bombas, t0, i: 0, volta: 0, saltadas: [], ate: t0 };
+  function liga(P, i) {
+    const b = P.p.bufs[i], k = P.camadas[i]; if (!b || k.fonte) return; const s = (k.fonte = ctx.createBufferSource()), { folga, laco } = P.p, dur = P.dur; s.buffer = b;
+    if (laco) { s.loop = true; s.loopStart = folga; s.loopEnd = min(b.duration, folga + dur); }
+    s.connect(k.g); const t = max(P.t0, certo(agora() + 0.02)); let x = P.desloc + (t - P.t0); if (laco) x %= dur; else if (x >= dur) return;
+    if (t > P.t0 && k.alvo) { const g = k.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + 0.2); }
+    const a = t === P.t0 && !x ? min(P.antes, folga) : 0; s.start(t - a, folga + x - a); if (P.para < Infinity) s.stop(P.para);
   }
-  function soa(P, t, e) { nota(ctx, P.pistas[e.p], e.i, e.m, t + e.atraso, e.u * P.un, e.vel); if (e.i === 'bombo') for (const b of P.bombas) { b.setTargetAtTime(0.42, t, 0.006); b.setTargetAtTime(1, t + 0.06, 0.07); } }
-  function agenda(ate = agora() + AVANCO) {
-    const P = palco; if (!P) return; const { ev, total } = P.c, t1 = agora();
-    if (P.saltadas.length > 500) P.saltadas = P.saltadas.filter(([t]) => t > t1);
-    for (;;) {
-      const e = ev[P.i], t = P.t0 + (P.volta * total + e.t) * P.un; if (t > ate) break;
-      if (++P.i >= ev.length) { P.i = 0; P.volta++; }
-      if (!offline && t < t1) { if (t < t1 - 0.12) P.t0 += t1 - t + 0.06; continue; }
-      const k = P.camadas[P.c.pistas[e.p].c];
-      if (k.alvo <= 0 && t > k.fecha) { P.saltadas.push([t, e]); continue; }
-      soa(P, t, e);
+  function cria(tema, nome, T, abertas, desloc = 0) {
+    const F = estante.ficha(tema), p = estante.parte(tema, nome), batida = 60 / p.bpm, r = p.bufs[0].sampleRate, dur = floor(p.s * r + 0.5) / r, saida = G.g(GANHO, G.mFiltro), eco = G.g(0, G.mRev); saida.connect(eco);
+    const camadas = p.bufs.map((_, i) => { const v = i === 0 || abertas?.[i] ? 1 : 0; return { g: G.g(v, saida), alvo: v, fonte: null }; });
+    const P = { tema, nome, p, t0: certo(T), dur, desloc, antes: desloc ? 0 : certo(max(0, min(ANTES, T - agora() - 0.01))), batida, barra: batida * F.compasso, saida, eco, camadas, para: Infinity, fim: p.laco ? Infinity : certo(T) + dur, depois: null };
+    const g = saida.gain, a = P.t0 - P.antes; g.setValueAtTime(0, agora()); g.setValueAtTime(0, a); g.linearRampToValueAtTime(GANHO, a + (desloc ? 0.25 : 0.004));
+    for (let i = 0; i < camadas.length; i++) liga(P, i); return P;
+  }
+  function desliga(P) { for (const k of P.camadas) k.fonte?.disconnect(); P.saida.disconnect(); P.eco.disconnect(); }
+  function fecha(P, T, s, cauda = 0) {
+    const t = agora(), g = P.saida.gain; if (P.depois) { mata(P.depois); P.depois = null; }
+    if (P.t0 >= T || s <= 0) { mata(P); return; }
+    const de = max(t, T - 0.02); g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setValueAtTime(g.value, de); g.linearRampToValueAtTime(0, max(de + 0.01, T + s));
+    if (cauda) { P.eco.gain.setValueAtTime(0, max(t, T - 0.5)); P.eco.gain.linearRampToValueAtTime(cauda, max(t + 0.01, T - 0.05)); }
+    P.para = max(de + 0.01, T + s) + 0.03; for (const k of P.camadas) try { k.fonte?.stop(P.para); } catch {  }
+    velhos.push(P);
+  }
+  function mata(P) { P.saida.gain.cancelScheduledValues(0); P.saida.gain.setValueAtTime(0, agora()); P.para = agora() + 0.01; for (const k of P.camadas) try { k.fonte?.stop(P.para); } catch {  } velhos.push(P); }
+  function grelha(P, passo, t = agora() + CEDO) { if (P.t0 >= t) return P.t0; const d = P.desloc % passo; return certo(P.t0 - d + ceil((t - P.t0 + d) / passo - 1e-6) * passo); }
+  const compasso = (P) => grelha(P, P.barra > COMPASSO_MAX ? P.batida : P.barra);
+
+  function lembraSitio(P) { if (!P.p.laco || P.nome !== estante.ficha(P.tema)?.nomes[0]) return; const pos = max(0, agora() - P.t0) + P.desloc, f = P.barra * FRASE; lembra[P.tema] = floor((pos % P.dur) / f + 0.5) * f % P.dur; }
+  function troca(tema, nome, abertas, { passa = 0.6, espera = 0 } = {}) {
+    const de = palco, mesmo = de?.tema === tema, T = espera || !de ? agora() + CEDO + espera : compasso(de); if (de && !mesmo) lembraSitio(de);
+    const p = estante.parte(tema, nome), sitio = !mesmo && p.laco && nome === estante.ficha(tema).nomes[0] ? lembra[tema] ?? 0 : 0;
+    palco = cria(tema, nome, T, abertas, sitio); pedidas = []; if (de) fecha(de, espera ? agora() : T, mesmo ? 0.05 : passa, mesmo ? 0.35 : 0); encadeia(palco, abertas);
+  }
+  function encadeia(P, abertas) { const n = P.p.segue; if (P.p.laco || !n || P.depois || !estante.base(P.tema, n)) return; P.depois = cria(P.tema, n, max(P.fim, agora() + CEDO), abertas); }
+  function via(tema, de, para) { for (const n of estante.ficha(tema).nomes) { const p = estante.parte(tema, n); if (!p.laco && p.segue === para && n !== de && p.i > (estante.parte(tema, de)?.i ?? -1)) return n; } return para; }
+  const traz = (tema, nome) => { const p = estante.parte(tema, nome); pedidas = [tema, nome, p.laco ? null : p.segue]; for (const q of pedidas.slice(1)) if (q) estante.prepara(ctx, tema, q, pequeno); };
+  const pronta = (tema, nome) => { const p = estante.parte(tema, nome); return !!p && estante.base(tema, nome) && (p.laco || !p.segue || estante.base(tema, p.segue)); };
+
+  function toca(n, abertas = [], { parte = '', passa = 0.6, espera = 0, depois = '' } = {}) {
+    if (acabou && acabou !== n) acabou = ''; else if (n && acabou === n) { if (!depois) return; n = depois; abertas = SO_BASE; espera = 0.8; parte = ''; }
+    querido = n; if (!n) return larga(passa); estante.pede(n);
+    if (palco && (palco.tema === n || (DE_LUTA.has(n) && DE_LUTA.has(palco.tema)))) for (let i = 1; i < palco.camadas.length; i++) camada(i, abertas[i] ? 1 : 0);
+    if (!estante.tem(n)) { if (!palco && estante.estado(n) === 'falhou' && SUPLENTE[n]) toca(SUPLENTE[n], SO_BASE); return; } const F = estante.ficha(n), ca = palco?.tema === n, alvo = F.nomes.includes(parte) ? parte : ca ? palco.nome : F.nomes[0];
+    if (ca) { const P = palco; if (P.nome === alvo || P.p.segue === alvo || estante.parte(n, alvo).i < P.p.i) return; }
+    const por = ca ? via(n, palco.nome, alvo) : alvo; traz(n, por); if (pronta(n, por)) troca(n, por, abertas, { passa, espera: palco && !espera ? 0 : espera });
+  }
+  function camada(i, v) { if (palco) { poe(palco, i, v); if (palco.depois) poe(palco.depois, i, v); } }
+  function poe(P, i, v) {
+    const k = P.camadas[i]; if (!k || i === 0 || k.alvo === v) return; k.alvo = v; const t = agora(), g = k.g.gain, x = g.value; g.cancelScheduledValues(t); g.setValueAtTime(x, t);
+    if (v) { const T = max(t + ABRE, grelha(P, P.batida, t + ABRE)); g.setValueAtTime(x, max(t, T - ABRE)); g.linearRampToValueAtTime(1, T); } else g.linearRampToValueAtTime(0, t + FECHA);
+  }
+  function larga(s = 0.6) { const P = palco; palco = null; if (P) { lembraSitio(P); fecha(P, agora(), s); } }
+
+  function agenda() {
+    const t = agora(), P = palco;
+    if (P) {
+      for (let i = 0; i < P.camadas.length; i++) liga(P, i); if (P.depois) for (let i = 0; i < P.depois.camadas.length; i++) liga(P.depois, i);
+      if (P.fim < Infinity) { encadeia(P, P.camadas.map((k) => k.alvo)); if (P.depois && t >= P.depois.t0) { palco = P.depois; P.depois = null; P.para = t; velhos.push(P); P.solta = P.fim + P.p.folga + 0.1; } else if (!P.depois && t > P.fim + P.p.folga) { acabou = P.tema; palco = null; P.para = t; velhos.push(P); } }
     }
-    P.ate = max(P.ate, ate);
+    for (let i = velhos.length - 1; i >= 0; i--) if (t > (velhos[i].solta ?? velhos[i].para) + 0.6) { desliga(velhos[i]); velhos.splice(i, 1); }
+    if (t < tArruma) return; tArruma = t + 1; if (estante.tem(querido)) { for (const n of seguintes) estante.pede(n); estante.pede(SEMPRE); if (seguintes.every(estante.tem)) for (const n of longe) estante.pede(n); } estante.arruma(fica, parteFica); adianta();
   }
-  function camada(i, v) {
-    const P = palco, k = P?.camadas[i]; if (!k || k.alvo === v) return;
-    const bat = P.un * 4, t1 = agora() + 0.02, sobe = v > k.alvo, t = sobe ? P.t0 + ceil((t1 - P.t0) / bat) * bat : t1; k.alvo = v;
-    for (const p of [k.s.gain, k.r.gain]) { p.cancelScheduledValues(t1); p.setValueAtTime(p.value, t1); if (sobe) { p.setValueAtTime(p.value, max(t1, t - 0.02)); p.linearRampToValueAtTime(v, t + 0.01); } else p.linearRampToValueAtTime(v, t1 + 1.1); }
-    if (!sobe) { k.fecha = t1 + 1.1; return; }
-    P.saltadas = P.saltadas.filter(([q, e]) => { if (P.c.pistas[e.p].c !== i) return q > t1; if (q >= t - 0.02) soa(P, q, e); return false; });
-  }
-  function larga(s = 0.7) { const P = palco; palco = null; if (!P) return; for (const x of [P.seco, P.rev]) reta(ctx, x.gain, 0, s); if (!offline) setTimeout(() => { P.seco.disconnect(); P.rev.disconnect(); }, (s + 1.6) * 1000); }
-  function ritmo(k) { const P = palco; if (!P) return; const un = P.c.un / k; if (Math.abs(un - P.un) < 1e-6) return; const T = max(P.ate, agora()), pos = (T - P.t0) / P.un; P.un = un; P.t0 = T - pos * un; P.saltadas.length = 0; }
-  function toca(n, abertas = [], { passa = 0.7, espera = 0 } = {}) {
-    querido = n; if (!n) return larga(passa);
-    if (palco?.nome === n) { for (let i = 1; i < palco.camadas.length; i++) camada(i, abertas[i] ? 1 : 0); return; }
-    if (!pronto(n)) { if (palco) larga(passa); return; }
-    const havia = !!palco; larga(passa); palco = criaPalco(n, abertas, agora() + (havia ? passa * 0.5 : 0.08) + espera); agenda();
-  }
-  return { toca, agenda, larga, ritmo, camada, pronto, get palco() { return palco; }, get nome() { return palco?.nome ?? ''; }, get querido() { return querido; }, camadas: () => palco?.camadas.map((c) => c.alvo) ?? [] };
+  const usa = (n, q) => (palco?.tema === n && (!q || palco.nome === q || palco.depois?.nome === q)) || velhos.some((P) => P.tema === n && (!q || P.nome === q));
+  const fica = (n) => !pequeno || n === querido || n === SEMPRE || seguintes.includes(n) || longe.includes(n) || usa(n);
+  function parteFica(n, q) { if (usa(n, q) || (pedidas[0] === n && n === querido && pedidas.indexOf(q, 1) > 0)) return true; const p = estante.parte(n, q), falta = p.i - (palco?.tema === n ? palco.p.i : 0); if (n === querido || palco?.tema === n) return falta >= 0 && falta <= (pequeno ? 1 : 2); return !pequeno && seguintes.length === 1 && seguintes[0] === n && p.i <= 1; }
+  const soBase = (n) => n !== querido && palco?.tema !== n && n !== 'chefe';
+  function adianta() { const ver = palco?.tema === querido || !querido ? [palco?.tema, ...(seguintes.length === 1 ? seguintes : [])] : [querido]; for (const n of ver) if (n && estante.tem(n)) for (const q of estante.ficha(n).nomes) if (parteFica(n, q)) estante.prepara(ctx, n, q, pequeno, soBase(n)); }
+
+  return {
+    toca, agenda, larga, camada, pronto: (n) => pronta(n, estante.ficha(n)?.nomes[0]),
+    adiante(l, q = []) { seguintes = l; longe = q; }, esquece() { acabou = ''; for (const n in lembra) delete lembra[n]; },
+    get palco() { return palco; }, get nome() { return palco?.tema ?? ''; }, get parte() { return palco?.nome ?? ''; }, get querido() { return querido; }, get acabou() { return acabou; }, camadas: () => palco?.camadas.map((c) => c.alvo) ?? [], memoria: estante.memoria,
+  };
 }
-return { __proto__: null, AVANCO, criarMusica, zonasDe };
+return { __proto__: null, GANHO, criarMusica };
 };
 
 D['src/jogo/som-oficina.js'] = async ($R, $L, $aqui) => {
@@ -13232,159 +13357,24 @@ if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlob
 return { __proto__: null, trabalha };
 };
 
-D['src/jogo/som-partitura.js'] = async ($R, $L, $aqui) => {
-const $0 = await $R('src/jogo/som-amostras.js');
-const { INSTR, ePerc } = $0;
-const NOTA = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
-const alt = (s) => (s === '#' ? 1 : s === 'b' ? -1 : 0);
-const QUAL = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], M7: [0, 4, 7, 11], o: [0, 3, 6], 'ø': [0, 3, 6, 10], o7: [0, 3, 6, 9], s4: [0, 5, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9] };
-const ESCALAS = { menor: [0, 2, 3, 5, 7, 8, 10], maior: [0, 2, 4, 5, 7, 9, 11], frigio: [0, 1, 3, 5, 7, 8, 10] };
-const pc = (m) => ((m % 12) + 12) % 12;
-
-function leMelodia(txt, comp) {
-  const n = []; let t = 0, u = comp / 4;
-  txt.trim().split('|').forEach((bar, i) => {
-    const t0 = t;
-    for (const s of bar.trim().split(/\s+/)) {
-      const [, nome, dur, orn] = s.match(/^([a-g][#b]?\d|-)(?:\/(\d+))?(~|\^|')?$/) || (() => { throw Error(`nota "${s}" no compasso ${i + 1}`); })();
-      if (dur) u = +dur;
-      if (nome !== '-') n.push({ t, u, m: NOTA[nome[0]] + alt(nome.length > 2 ? nome[1] : '') + 12 * (+nome.at(-1) + 1), orn });
-      t += u;
-    }
-    if (t - t0 !== comp) throw Error(`compasso ${i + 1}: ${t - t0} em vez de ${comp} · ${bar}`);
-  });
-  return n;
-}
-function leAcordes(txt, comp) {
-  const a = []; let t = 0;
-  for (const bar of txt.split('|')) {
-    const cs = bar.trim().split(/\s+/);
-    for (const c of cs) {
-      const [, r, ra, q, b, ba] = c.match(/^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/); if (!QUAL[q]) throw Error('acorde ' + c);
-      const raiz = pc(NOTA[r.toLowerCase()] + alt(ra)); a.push({ t, u: comp / cs.length, r: raiz, q, nome: c, pcs: QUAL[q].map((i) => pc(raiz + i)), bx: b ? pc(NOTA[b.toLowerCase()] + alt(ba)) : raiz }); t += comp / cs.length;
-    }
-  }
-  return a;
-}
-const escala = (tom, modo, ac) => { const e = ESCALAS[modo].map((i) => pc(i + tom)).filter((p) => ac.pcs.includes(p) || !ac.pcs.some((q) => (pc(p - q) === 1 || pc(q - p) === 1) && !ESCALAS[modo].some((i) => pc(i + tom) === q))); return new Set([...e, ...ac.pcs]); };
-const acordeEm = (acs, t) => { let i = acs.length - 1; while (i > 0 && acs[i].t > t + 1e-6) i--; return acs[i]; };
-const soa = (ns, t) => { for (let i = ns.length - 1; i >= 0; i--) if (ns[i].t <= t + 1e-6) return ns[i].t + ns[i].u > t + 1e-6 ? ns[i] : null; return null; };
-const perto = (p, de) => de + pc(p - de);
-
-function contraponto(mel, acs, { tom, modo, comp, tempo, lo, hi, ritmo = 'comp', acima = false }) {
-  const fim = acs.at(-1).t + acs.at(-1).u, casas = [];
-  for (let t = 0; t < fim; t += 2) {
-    const forte = t % tempo === 0, bate = mel.some((n) => n.t === t), abre = t % comp === 0;
-    if (ritmo === 'comp' ? forte && (abre || !bate || t % (tempo * 2) === 0) || (!bate && !forte) : t % +ritmo === 0) casas.push({ t, forte });
-  }
-  const cam = casas.map(({ t, forte }) => {
-    const ac = acordeEm(acs, t), e = escala(tom, modo, ac), s = soa(mel, t), l = [];
-    for (let m = lo; m <= hi; m++) if (e.has(pc(m))) {
-      const dentro = ac.pcs.includes(pc(m)); let c = dentro ? 0 : forte ? 7 : 1.2; c += Math.abs(m - (lo + hi) / 2) * 0.05;
-      if (s) { const d = acima ? m - s.m : s.m - m, i = pc(d); if (d <= 0) c += 8; else if (d < 3) c += 4; else if (d > 21) c += 1.5; if (i === 1 || i === 2 || i === 11) c += forte ? 5 : 1.2; if (i === 0 || i === 7) c += forte ? 0.9 : 0.3; if (i === 6 && !dentro) c += 2; }
-      l.push({ m, c, dentro, tot: c, de: -1 });
-    }
-    return { l, s, bx: ac.bx };
-  });
-  for (let i = 1; i < cam.length; i++) {
-    const A = cam[i - 1], B = cam[i];
-    for (const b of B.l) {
-      let bom = 1e9, de = 0;
-      A.l.forEach((a, k) => {
-        const p = b.m - a.m, d = Math.abs(p); let c = d === 0 ? 2.4 : d < 3 ? 0 : d < 5 ? 0.7 : d < 6 ? 1.5 : d === 6 ? 5 : d === 7 ? 2 : d === 12 ? 3 : d < 10 ? 3.2 : 7;
-        if ((!a.dentro || !b.dentro) && (d > 2 || d === 0)) c += 7;
-        if (A.s && B.s) { const pm = B.s.m - A.s.m, i0 = pc(A.s.m - a.m), i1 = pc(B.s.m - b.m); if (pm && p) { if (i0 === i1 && (i1 === 0 || i1 === 7)) c += 12; c += Math.sign(pm) === Math.sign(p) ? 0.4 : -0.5; } }
-        if (A.bx !== B.bx && p) { const j = pc(b.m - B.bx); if (j === pc(a.m - A.bx) && (j === 0 || j === 7)) c += 6; }
-        if (p && a.de >= 0 && i > 1 && cam[i - 2].l[a.de].m === b.m) c += 1.6;
-        if (a.tot + c < bom) { bom = a.tot + c; de = k; }
-      });
-      b.tot = bom + b.c; b.de = de;
-    }
-  }
-  let k = 0; const fin = cam.at(-1).l; fin.forEach((b, i) => { if (b.tot + (b.dentro ? 0 : 9) < fin[k].tot + (fin[k].dentro ? 0 : 9)) k = i; });
-  const out = []; for (let i = cam.length - 1; i >= 0; i--) { const b = cam[i].l[k]; out.unshift({ t: casas[i].t, u: (casas[i + 1]?.t ?? fim) - casas[i].t, m: b.m }); k = b.de; }
-  return out;
-}
-const GRAUS = (tom, modo, ac) => { const e = escala(tom, modo, ac), l = []; for (let m = 24; m < 108; m++) if (e.has(pc(m))) l.push(m); return l; };
-function tercas(mel, acs, tom, modo, tempo) {
-  return mel.map((n) => {
-    const ac = acordeEm(acs, n.t), g = GRAUS(tom, modo, ac), i = g.indexOf(n.m); let m = i > 1 ? g[i - 2] : n.m - 3;
-    if (n.t % tempo === 0 && ac.pcs.includes(pc(n.m)) && !ac.pcs.includes(pc(m))) for (let d = 3; d < 10; d++) if (ac.pcs.includes(pc(n.m - d))) { m = n.m - d; break; }
-    return { ...n, m, orn: '' };
-  });
-}
-function vozes(ac, ant, lo, hi, n = 3) {
-  const l = []; for (let m = lo; m <= hi; m++) if (ac.pcs.includes(pc(m))) l.push(m);
-  let bom = null, cb = 1e9;
-  for (let i = 0; i + n <= l.length; i++) { const v = l.slice(i, i + n), c = (ant ? v.reduce((s, m, j) => s + Math.abs(m - ant[j]), 0) : Math.abs(v[1] - (lo + hi) / 2)) + (ac.pcs.length > 3 && !v.some((m) => pc(m) === ac.pcs[3]) ? 3 : 0) + (v.some((m) => pc(m) === ac.pcs[1]) ? 0 : 6); if (c < cb) { cb = c; bom = v; } }
-  return bom || l.slice(0, n);
-}
-function baixo(acs, pad, lo) {
-  const [, n, cs] = pad.match(/^(\d+):(.+)$/), out = [], passo = +n, raizes = [];
-  for (const ac of acs) { const b = perto(ac.bx, lo), a = raizes.at(-1); raizes.push(a !== undefined && b + 12 <= lo + 14 && Math.abs(b + 12 - a) < Math.abs(b - a) ? b + 12 : b); }
-  acs.forEach((ac, i) => {
-    const r = raizes[i], prox = raizes[i + 1] ?? raizes[0], q = Math.max(1, Math.round(ac.u / passo));
-    const acima = (k) => { const o = ac.pcs.map((p) => pc(p - ac.bx)).filter((x) => x > 0).sort((a, b) => a - b); return r + (o[Math.min(k, o.length - 1)]); };
-    for (let k = 0; k < q; k++) {
-      const c = cs[k % cs.length]; if (c === '-') continue;
-      let m = c === 'o' ? r + 12 : c === '3' ? acima(0) : c === '5' ? acima(1) : c === 'a' ? (prox > r ? prox - (prox - r > 2 ? 2 : 1) : prox < r ? prox + (r - prox > 2 ? 2 : 1) : r + 7) : r;
-      if (c === 'a' && ![0, 2, 3, 5, 7, 8, 10].includes(pc(m - r)) && !ac.pcs.includes(pc(m))) m = prox + (prox > r ? -1 : 1);
-      out.push({ t: ac.t + k * passo, u: passo, m, ac: k === 0 });
-    }
-  });
-  return out;
-}
-const FORCA = { x: 1, o: 0.68, '.': 0.36 };
-
-function compila(tema) {
-  const { comp, tempo, tom, modo } = tema, pistas = new Map(), ev = []; let T0 = 0; const marcas = [];
-  const pista = (inst, o, q) => { const v = (o.v ?? 1) * (tema.mix?.[q] ?? 1), k = [inst, o.c || 0, o.p ?? '', v, q].join(); if (!pistas.has(k)) pistas.set(k, { id: pistas.size, inst, c: o.c || 0, v, p: o.p ?? INSTR[inst].p, r: o.r ?? INSTR[inst].r }); return pistas.get(k).id; };
-  const lidas = {};
-  for (const [nome, ...vz] of tema.forma) {
-    const s = tema.seccoes[nome], L = (lidas[nome] ||= { acs: leAcordes(s.ac, comp), mel: leMelodia(s.mel, comp), cp: {} }), fim = L.acs.at(-1).t + L.acs.at(-1).u;
-    marcas.push({ nome, t: T0, fim: T0 + fim });
-    if (L.mel.at(-1).t + L.mel.at(-1).u > fim) throw Error(`secção ${nome}: melodia e acordes não batem certo`);
-    for (const [inst, oq, o = {}] of vz) {
-      const [q, arg] = [oq.split(':')[0], oq.split(':').slice(1).join(':')], P = pista(inst, o, q), de = (o.b?.[0] || 0) * comp, ate = (o.b?.[1] ?? 999) * comp, oit = 12 * (o.o || 0), l = o.l || 1;
-      const poe = (n, vel = 1, atraso = 0) => { if (n.t < de || n.t >= ate) return; ev.push({ t: T0 + n.t, atraso, u: n.u * l, m: n.m + oit, vel, p: P, i: inst, oq: q, s: nome }); };
-      const canto = (ns) => ns.forEach((n) => {
-        const forte = n.t % comp === 0 ? 1 : n.t % tempo === 0 ? 0.92 : 0.82;
-        if (n.orn === '~') { const g = GRAUS(tom, modo, acordeEm(L.acs, n.t)), up = g.find((x) => x > n.m), k = 0.8; poe({ ...n, u: k }, forte); poe({ t: n.t + k, u: k, m: up }, forte * 0.85); poe({ t: n.t + 2 * k, u: n.u - 2 * k, m: n.m }, forte * 0.9); } else poe({ ...n, u: n.orn === "'" ? n.u * 0.45 : n.u }, n.orn === '^' ? 1.15 : forte);
-      });
-      if (q === 'mel') canto(L.mel);
-      else if (q === 'terc') canto(tercas(L.mel, L.acs, tom, modo, tempo));
-      else if (q === 'contra') { const [lo, hi] = o.f || [55, 72], k = arg + lo + hi; canto(L.cp[k] ||= contraponto(L.mel, L.acs, { tom, modo, comp, tempo, lo, hi, ritmo: arg || 'comp', acima: o.acima })); }
-      else if (q === 'ac') { let a = null; for (const ac of L.acs) { a = vozes(ac, a, ...(o.f || [55, 74]), o.n || 3); a.forEach((m) => poe({ t: ac.t, u: ac.u * 0.98, m }, 0.8)); } }
-      else if (q === 'ba') { let a = null, ult = null; for (let t = 0; t < fim; t++) { const x = FORCA[arg[t % arg.length]]; if (!x) continue; const ac = acordeEm(L.acs, t); if (ac !== ult) { a = vozes(ac, a, ...(o.f || [52, 72]), o.n || 4); ult = ac; } const cima = t % tempo !== 0; (cima ? [...a].reverse() : a).forEach((m, j) => poe({ t, u: o.u || 2, m }, x * (1 - j * 0.05), j * (o.ras || 0.011))); } }
-      else if (q === 'fig') { const pas = o.passo || 1, lo = o.f?.[0] || 57; for (let t = 0, k = 0; t < fim; t += pas, k++) { const c = arg[k % arg.length]; if (c === '-') continue; const ac = acordeEm(L.acs, t), v = []; for (let m = lo; v.length < 9; m++) if (ac.pcs.includes(pc(m))) v.push(m); poe({ t, u: pas * (o.som || 1.6), m: v[+c] }, t % tempo === 0 ? 0.95 : 0.72); } }
-      else if (q === 'bx') baixo(L.acs, arg, o.f?.[0] ?? 36).forEach((n) => poe(n, n.ac ? 1 : 0.8));
-      else if (q === 'pc') for (let t = 0; t < fim; t++) { const x = FORCA[arg[t % arg.length]]; if (x) poe({ t, u: 4, m: 60 }, x); }
-      else throw Error('voz desconhecida ' + oq);
-    }
-    T0 += fim;
-  }
-  ev.sort((a, b) => a.t - b.t);
-  let g = 11; for (const e of ev) { g = (g * 16807) % 2147483647; const r = g / 2147483647 - 0.5; if (e.t % comp) e.atraso += Math.max(0, r * (ePerc(e.i) ? 0.008 : 0.012)); e.vel *= 1 + r * 0.12; }
-  return { ev, pistas: [...pistas.values()], total: T0, un: 60 / tema.bpm / tempo, marcas, lidas };
-}
-return { __proto__: null, compila, contraponto, leAcordes, leMelodia, pc };
-};
-
 D['src/jogo/som-reacoes.js'] = async ($R, $L, $aqui) => {
 
 const { min, max, abs, floor, random } = Math, prende = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => (Number.isFinite(v) ? v : d);
 const GOLPE = { garra: 0, turibulo: 0, malho: 0, varrer: 0, salto: 1, asas: 1, picada: 2, queda: 2, brasas: 3, onda: 3, sino: 3, serie: 3, investida: 4, investir: 4, tocaia: 5 }, ARMA_DE = { rato: 0, ratazana: 0, barata: 1, corvo: 2, gargula: 3, incensario: 4, sineiro: 5 }, MATERIA = { rato: 0, ratazana: 0, barata: 1, corvo: 2, gargula: 3, incensario: 0, sineiro: 4 }, PORQUE = { costas: 0, unha: 0, parede: 1, finta: 0, escaldado: 0, perfeita: 2, furia: 2, postura: 3 };
 const FORA = new Set(['fim', 'sair', 'entrar', 'casa']);
-const MENOR = [0, 2, 3, 5, 7, 8, 10], ENTRADA = { porta: 0, telhado: 1, janela: 2 }, PREMIO = { bencao: 0, arma: 1, coracao: 2, espinhas: 3, guizos: 4 };
+const ESCALAS = { re: [0, 3, 5, 7, 10], sol: [0, 3, 5, 8, 10], maior: [0, 2, 4, 7, 9] }, TOM_DE = { alto: 'sol', 'chefe:viragem3': 'sol', 'chefe:fase3': 'sol', vitoria: 'maior' };
+const ENTRADA = { porta: 0, telhado: 1, janela: 2 }, PREMIO = { bencao: 0, arma: 1, coracao: 2, espinhas: 3, guizos: 4 };
 
 const raro = (o) => { const r = o?.raridade === undefined ? num(o?.nivel, 1) : o.raridade; return r === null ? -1 : prende(floor(num(r, 1)), 1, 4) - 1; };
 
 function criarReacoes(T) {
   const { tocar, fala, onde, bicho, J, D } = T;
   const la = (nome, e, S, v = 1, tom = 1, atraso = 0) => { const p = onde(e, S); return tocar(nome, { pan: p.pan, vol: p.vol * v, corte: p.corte, tom, atraso }); };
+  const escala = () => { const m = T.musica?.(); return ESCALAS[TOM_DE[m?.nome] ?? TOM_DE[m?.nome + ':' + m?.parte] ?? 're']; };
+  const degrau = (q, teto) => { const e = escala(), g = q <= teto ? q : teto - 4 + ((q - teto - 1) % 5); return [floor(g / 5), 2 ** (e[g % 5] / 12)]; };
   const R = {
     passada: () => tocar('passo', { vol: 0.8 + random() * 0.35 }), salto: () => tocar('salto'), saltoDuplo: () => tocar('saltoDuplo'),
-    aterra: (e) => J.morto ? tocar('gatoCai') : num(e.v, 12) >= 32 ? tocar('aterraPesada') : tocar('aterra', { vol: prende(0.35 + abs(num(e.v, 12)) / 26, 0.4, 1.3) }), esquiva: (e) => tocar(e.ar ? 'esquivaAr' : 'esquiva', { pan: num(e.dir, 0) * 0.25 }), esquivaPerfeita: () => { tocar('perfeita'); T.entraLenta(); },
+    aterra: (e) => J.morto ? tocar('gatoCai') : num(e.v, 12) >= 32 ? tocar('aterraPesada') : tocar('aterra', { vol: prende(0.35 + abs(num(e.v, 12)) / 26, 0.4, 1.3) }), esquiva: (e) => tocar(e.ar ? 'esquivaAr' : 'esquiva', { pan: num(e.dir, 0) * 0.25 }), esquivaPerfeita: () => tocar('perfeita'),
     agarraParede: (e) => tocar('agarraParede', { pan: num(e.dir, 0) * 0.2 }), escorrega: (e) => tocar('escorrega', { pan: num(e.dir, 0) * 0.2 }), saltoParede: (e) => tocar('saltoParede', { pan: num(e.dir, 0) * 0.2 }), trepa: () => tocar('trepa'),
     golpe: (e) => { const n = e.n, pan = num(e.dir, 0) * 0.2; if (n === 'pesado') return; if (n === 'mergulho') return tocar(n, { pan }); if (n === 'ar') return tocar('corteAr', { pan, zona: (J.ar = e.vez ? prende(num(e.vez, 1), 1, 2) - 1 : 1 - (J.ar ?? 1)) }); tocar('corte' + prende(floor(num(+n, 1)), 1, 3), { pan }); },
     carrega: (e) => (e.cheia ? tocar('cargaCheia') : tocar('carrega')), pesado: (e) => tocar('pesado', { pan: num(e.dir, 0) * 0.2, vol: 0.8 + 0.3 * num(e.forca, 0.7) }),
@@ -13414,10 +13404,10 @@ function criarReacoes(T) {
     truque: (e) => tocar(e.vazio ? 'truqueVazio' : e.id === 'novelo' ? 'novelo' : 'lataVoa', { pan: num(e.dir, 0) * 0.3 }), cargaVolta: () => tocar('cargaVolta'),
     projetil: (e, S) => { const t = e.tipoProjetil; if (t === 'sino') la('corda', e, S); else if (t === 'onda') la('onda', e, S); else if (t === 'nuvem') la('nuvem', e, S); else if (t !== 'lata' && t !== 'novelo') la('brasaVoa', e, S); },
     projetilBate: (e, S) => { const t = e.tipoProjetil; la(t === 'lata' ? 'lataBate' : t === 'sino' ? 'sinoBate' : t === 'nuvem' ? 'nuvemFim' : t === 'onda' ? 'ondaRebenta' : t === 'novelo' ? 'noveloPrende' : 'brasaBate', e, S, t === 'sino' ? 1.15 : 1); },
-    espinhaSalta: (e, S) => la('espinhaSalta', e, S, 1, 1, 0.05), espinhaApanha: (e) => { const s = max(0, num(e.n, 1) - 1), q = s <= 28 ? s : 26 + (s % 3); tocar('espinha', { zona: floor(q / 12), tom: 2 ** ((q % 12) / 12) }); },
-    comboSobe: () => { const g = J.grau++, q = g <= 17 ? g : 14 + ((g - 14) % 7); tocar('combo', { zona: floor(q / 7), tom: 2 ** (MENOR[q % 7] / 12), vol: 0.75 + min(0.3, g * 0.02) }); }, nivelCombo: (e) => tocar('nivelCombo', { zona: num(e.nivel, 1) - 1 }), comboPerde: (e) => { J.grau = 0; if (num(e.n, 0) >= 5) tocar('comboPerde'); },
+    espinhaSalta: (e, S) => la('espinhaSalta', e, S, 1, 1, 0.05), espinhaApanha: (e) => { const [zona, tom] = degrau(max(0, floor(num(e.n, 1)) - 1), 12); tocar('espinha', { zona, tom }); },
+    comboSobe: () => { const g = J.grau++, [zona, tom] = degrau(g, 11); tocar('combo', { zona, tom, vol: 0.75 + min(0.3, g * 0.02) }); }, nivelCombo: (e) => tocar('nivelCombo', { zona: num(e.nivel, 1) - 1 }), comboPerde: (e) => { J.grau = 0; if (num(e.n, 0) >= 5) tocar('comboPerde'); },
     furiaCheia: () => tocar('furiaCheia'),
-    furia: (e) => (e.modo === 'cinco' ? tocar('inspira') : T.comecaFuria(e)), furiaCorte: (e) => { const i = max(0, num(e.i, 0)), cinco = e.modo === 'cinco'; if (!cinco) T.corteFuria(); tocar('furiaCorte', { tom: 2 ** ((MENOR[i % 7] + 12 * floor(i / 7)) / 12), pan: i % 2 ? 0.5 : -0.5 }); if (!cinco && i >= J.n - 1) T.silencio(0.1); },
+    furia: (e) => (e.modo === 'cinco' ? tocar('inspira') : T.comecaFuria(e)), furiaCorte: (e) => { const i = max(0, num(e.i, 0)), cinco = e.modo === 'cinco'; if (!cinco) T.corteFuria(); tocar('furiaCorte', { tom: 2 ** ((escala()[i % 5] + 12 * floor(i / 5)) / 12), pan: i % 2 ? 0.5 : -0.5 }); if (!cinco && i >= J.n - 1) T.silencio(0.1); },
     furiaFim: (e, S) => { if (e.modo !== 'cinco') return T.fimFuria(true); if (!J.morto && !FORA.has(S?.fase)) tocar('furiaRebenta', { vol: 0.8 }); },
     chama: (e, S) => la('chama', e, S), arde: (e, S) => la('pegaFogo', e, S), raio: (e, S) => la('raio', e, S), eco: (e, S) => la('eco', e, S), rebenta: (e, S) => la('rebenta', e, S), espinhaRebenta: (e, S) => la('espinhaRebenta', e, S),
     salaEntra: (e) => { D.entraSala(!!e.elite); J.grau = 0; J.longe = 1.2; if (e.tipoSala !== 'casa') tocar('salaEntra', { tom: e.tipoSala === 'loja' ? 1.2 : 1 }); },
@@ -13426,7 +13416,7 @@ function criarReacoes(T) {
     ofertas: (e) => { tocar('ofertas'); if (e.que !== 'arma') (e.ofertas ?? []).slice(0, 3).forEach((o, i) => { const z = raro(o); if (z >= 0) tocar('carta', { zona: z, atraso: 0.18 + i * 0.14, vol: [0.6, 0.8, 0.95, 1.1][z] }); }); },
     bencao: (e) => { tocar('familia', { zona: { fosforo: 0, fio: 1, ambas: 4 }[e.familia] ?? (e.lugar === 'arma' ? 3 : 2) }); const z = e.lugar === 'arma' || e.lugar === 'premio' ? -1 : raro(e); if (z >= 0) tocar('carta', { zona: z, atraso: 0.12 }); },
     compra: () => tocar('compra'), semDinheiro: () => tocar('semDinheiro'), cura: (e) => num(e.n, 10) < 5 ? tocar('lambidela') : tocar('cura', { vol: prende(0.7 + num(e.n, 10) / 60, 0.7, 1.2) }),
-    guizo: (e) => { const n = prende(num(e.n, 1), 1, 4); for (let i = 0; i < n; i++) tocar('guizo', { atraso: i * 0.09, tom: 2 ** (MENOR[(i * 2) % 7] / 12) }); }, canto: () => tocar('canto'), janela: (e) => tocar('janela', { atraso: num(e.atraso, 0) }), trancado: () => tocar('trancado'), interage: () => tocar('interage'), marca: (e, S) => la(e.que === 'antena' ? 'marcaAntena' : 'estatica', e, S),
+    guizo: (e) => { const n = prende(num(e.n, 1), 1, 4); for (let i = 0; i < n; i++) tocar('guizo', { atraso: i * 0.09, tom: 2 ** (escala()[i] / 12) }); }, canto: () => tocar('canto'), janela: (e) => tocar('janela', { atraso: num(e.atraso, 0) }), trancado: () => tocar('trancado'), interage: () => tocar('interage'), marca: (e, S) => la(e.que === 'antena' ? 'marcaAntena' : 'estatica', e, S),
     chefeEntra: (e, S) => { D.chefe = true; D.fase = 1; tocar('chefeEntra'); fala(bicho(e.id, S), e, S, 'alerta', 1.2, 1.1, 'sineiro'); },
     chefeFase: (e, S) => { D.fase = num(e.fase, 2); tocar('chefeFase', { zona: D.fase >= 3 ? 1 : 0 }); fala(bicho(e.id, S), e, S, 'teimoso', 1.2, 0.35, 'sineiro'); },
     chefeCai: (e, S) => { D.caiu = true; tocar('chefeCai'); fala(bicho(e.id, S), e, S, 'morte', 1.1, 0.1, 'sineiro', true); }, vitoria: () => { D.caiu = true; tocar('vitoria', { atraso: 0.2 }); },
@@ -13434,126 +13424,7 @@ function criarReacoes(T) {
   };
   return R;
 }
-return { __proto__: null, criarReacoes };
-};
-
-D['src/jogo/som-temas-mais.js'] = async ($R, $L, $aqui) => {
-
-const D = 2;
-const m = (i, c, v, o = {}) => [i, 'mel', { c, v, ...o }];
-
-const LAR = [['pedal', 'bx:16:r', { f: [36], v: 0.3 }], ['coroO', 'ac', { f: [50, 67], v: 0.34 }], ['cravo', 'fig:0-2-1-3-2-1-', { f: [57], v: 0.42, passo: 1, som: 5, r: 0.5 }]];
-const TELHA = [
-  ['pedal', 'bx:16:r', { f: [36], v: 0.36 }], ['coroO', 'ac', { f: [53, 70], v: 0.2 }], ['cravo', 'fig:0-1-2-3-4-3-2-1-', { f: [50], v: 0.36, som: 2.4 }],
-  ['bombo', 'pc:x--x--x---x--x--', { c: 1, v: 1.2 }], ['baixo', 'bx:2:rorr5orr', { c: 1, f: [33], v: 0.7 }], ['bigorna', 'pc:----x-------x-o-', { c: 1, v: 1.2 }], ['corrente', 'pc:o.x.o.x.o.x.o.xx', { c: 1, v: 0.7 }], ['cordas', 'ba:x-xxx-xxx-xxx-xx', { c: 1, v: 0.5, n: 2, u: 1, ras: 0, f: [50, 65] }],
-  ['caixa', 'pc:----x--o----x-..', { c: 2, v: 2.1 }], ['guizo', 'pc:x.o.x.o.x.o.x.o.', { c: 2, v: 1 }], ['sujo', 'ba:x-----x-----x---', { c: 2, v: 0.55, n: 3, u: 3, ras: 0, f: [50, 67] }],
-  ['coro', 'ac', { c: 3, f: [60, 79], v: 0.45 }], ['prato', 'pc:x---------------', { c: 3, v: 1.1 }], ['timpano', 'bx:4:rr-5', { c: 3, f: [38], v: 0.8 }], ['bombo', 'pc:--x---x---x-x-x-', { c: 3, v: 0.7 }],
-  ['baixo', 'bx:8:r5', { c: 4, f: [33], v: 0.5 }], ['cordas', 'ac', { c: 4, f: [50, 67], v: 0.4 }], ['sino', 'bx:16:r', { c: 4, f: [62], v: 0.7 }], m('cravo', 4, 0.45, { r: 0.5 }),
-];
-const ELITE = [
-  ['pedal', 'bx:16:r', { f: [36], v: 0.42 }], ['coroO', 'ac', { f: [50, 65], v: 0.24 }], ['sino', 'bx:16:r', { f: [50], v: 1.8 }],
-  ['bombo', 'pc:x-xx--x-x-xx--x-', { c: 1, v: 1.2 }], ['baixo', 'bx:1:rrrorrrorrrorr5a', { c: 1, f: [33], v: 0.62 }], ['bigorna', 'pc:----x--.----x-x-', { c: 1, v: 1.4 }], ['sujo', 'ba:xx-xx-x-xx-xx-xo', { c: 1, v: 0.62, n: 3, u: 1, ras: 0, f: [45, 62] }],
-  ['caixa', 'pc:----x--x-o--x-xo', { c: 2, v: 2.1 }], ['chapa', 'pc:x-------x-------', { c: 2, v: 1.8 }], ['cordas', 'fig:4321432143214321', { c: 2, f: [57], v: 0.5 }], m('sujo', 2, 1.15),
-  ['coro', 'ac', { c: 3, f: [60, 79], v: 0.5 }], ['prato', 'pc:x-------x-------', { c: 3, v: 1.05 }], ['timpano', 'bx:2:r-rr5-r-', { c: 3, f: [38], v: 0.8 }], m('pleno', 3, 0.9),
-  ['timpano', 'bx:8:r5', { c: 4, f: [38], v: 0.5 }], ['cravo', 'fig:0---1---0---2---', { c: 4, f: [50], v: 0.5, som: 3, r: 0.5 }],
-];
-const LOJA = [['baixo', 'bx:4:r--', { f: [33], v: 0.85, l: 0.6 }], ['cravo', 'ba:----x---o---', { v: 0.42, n: 3, u: 1.6, ras: 0.05, f: [57, 72] }], ['guizo', 'pc:----o---.---', { v: 0.9 }], ['coroO', 'ac', { f: [50, 65], v: 0.16 }]];
-const CHEFE = [
-  ['sino', 'bx:16:r', { f: [50], v: 2.4 }], ['pedal', 'bx:16:r', { f: [36], v: 0.5 }], ['coroO', 'ac', { f: [50, 67], v: 0.26 }],
-  ['bombo', 'pc:x-----x-x-------', { c: 1, v: 1.25 }], ['timpano', 'bx:4:r-r5', { c: 1, f: [38], v: 0.85 }], ['baixo', 'bx:2:rrrrr5or', { c: 1, f: [33], v: 0.7 }], ['chapa', 'pc:--------x-------', { c: 1, v: 1.9 }], m('pleno', 1, 0.9), ['cordas', 'ba:x-x-x-x-x-x-x-x-', { c: 1, v: 0.42, n: 2, u: 1.4, ras: 0, f: [50, 65] }],
-  ['caixa', 'pc:----x-.-----x-..', { c: 2, v: 2.1 }], ['bigorna', 'pc:x---o---x---o-o-', { c: 2, v: 1.2 }], ['sujo', 'ba:x--x--x---x-x---', { c: 2, v: 0.66, n: 3, u: 1.5, ras: 0, f: [50, 67] }], ['cordas', 'contra:4', { c: 2, f: [57, 74], v: 0.7, r: 0.3 }], ['cravo', 'fig:0123432101234321', { c: 2, f: [57], v: 0.4 }],
-  ['coro', 'mel', { c: 3, v: 0.9 }], ['coro', 'ac', { c: 3, f: [60, 79], v: 0.6 }], ['bombo', 'pc:--x-x-----x-x-x-', { c: 3, v: 0.85 }], ['prato', 'pc:x-------x-------', { c: 3, v: 1.1 }], ['sino', 'bx:8:r5', { c: 3, f: [62], v: 1 }], m('sujo', 3, 1.25, { o: -1 }),
-];
-const GLORIA = [['pedal', 'bx:16:r', { f: [36], v: 0.4 }], ['coro', 'ac', { f: [55, 74], v: 0.42 }], ['cravo', 'fig:0123210123421012', { f: [57], v: 0.4, som: 3 }], ['sino', 'bx:8:r5', { f: [62], v: 0.9 }], ['timpano', 'bx:16:r', { f: [38], v: 0.6 }], m('pleno', 0, 0.8), ['cordas', 'terc', { v: 0.5 }]];
-
-const MAIS_TEMAS = {
-  casa: { bpm: 66, comp: 16, tempo: 4, tom: D, modo: 'menor', ganho: 0.42,
-    seccoes: {
-      A: { ac: 'Dm | Bb | Gm | A', mel: '-/4 d5/2 a5 bb5/6 a5/2 | f5/4 e5 d5/8 | -/4 g5/2 bb5 d6/6 bb5/2 | a5/8 e5/4 c#5' },
-      B: { ac: 'F | C/E | Bb | A7', mel: 'c6/6 a5/2 f5/8 | g5/6 e5/2 c5/8 | d5/6 f5/2 bb5/4 a5 | g5/4 e5 c#5/8' },
-    },
-    forma: [['A', ...LAR, m('cravo', 1, 0.75, { r: 0.5 }), ['cordas', 'ac', { c: 2, f: [57, 74], v: 0.34 }]], ['A', ...LAR, m('cordas', 1, 0.62, { r: 0.45 }), ['cordas', 'ac', { c: 2, f: [57, 74], v: 0.34 }]], ['B', ...LAR, m('cordas', 1, 0.6, { r: 0.45 }), m('cravo', 1, 0.45, { o: 1, r: 0.5 }), ['coro', 'ac', { c: 2, f: [60, 77], v: 0.3 }]]],
-  },
-  telhados: { bpm: 138, comp: 16, tempo: 4, tom: D, modo: 'menor', ganho: 0.35,
-    seccoes: {
-      A: { ac: 'Dm | C | Bb | C | Dm | F | Gm | A7', mel: 'd5/3 f5 a5/2 d6/8 | c6/3 g5 e5/2 g5/8 | bb5/3 f5 d5/2 f5/4 bb5 | c6/3 bb5 g5/2 e5/8 | d5/2 a5 bb5 a5 f5 e5 d5/4 | c6/3 a5 f5/2 a5/8 | bb5/3 g5 d5/2 g5/4 bb5 | a5/3 g5 e5/2 c#5/4 e5' },
-      B: { ac: 'Bb | C | Dm | Am | Bb | F/A | Gm | A7', mel: 'd6/6 f6/2 d6/8 | e6/6 c6/2 g5/8 | f6/4 e6/2 d6 a5/8 | c6/4 b5/2 a5 e5/8 | d6/6 c6/2 bb5/4 f5 | c6/6 a5/2 f5/8 | bb5/4 a5/2 g5 d6/8 | c#6/6 a5/2 e5/4 g5' },
-    },
-    forma: [['A', ...TELHA, m('sujo', 2, 1.1), m('pleno', 3, 0.8)], ['A', ...TELHA, m('cordas', 2, 1.1), ['sujo', 'terc', { c: 2, v: 0.6 }], m('pleno', 3, 0.85)], ['B', ...TELHA, m('pleno', 2, 0.9, { o: -1 }), m('coro', 3, 0.55)], ['A', ...TELHA, m('cravo', 2, 1.1), ['cordas', 'contra:4', { c: 2, f: [57, 74], v: 0.6 }], m('pleno', 3, 0.8)], ['B', ...TELHA, m('sujo', 2, 1, { o: -1 }), m('pleno', 3, 0.85, { o: -1 }), m('coro', 3, 0.5)]],
-  },
-  elite: { bpm: 150, comp: 16, tempo: 4, tom: D, modo: 'frigio', ganho: 0.34,
-    seccoes: {
-      A: { ac: 'Dm | Eb | Dm | Cm | Dm | Eb | Gm | A', mel: 'd5/2 a5 bb5 a5 f5 eb5 d5/4 | eb5/3 g5 bb5/2 g5/4 eb5 | d5/2 a5 bb5 a5 d6 a5 f5/4 | c5/3 eb5 g5/2 eb5/4 c5 | d5/2 a5 bb5 a5 f5 eb5 d5/4 | eb6/3 d6 bb5/2 g5/8 | g5/2 bb5 d6 bb5 g5/4 d5 | a5/2 c#6 e6 c#6 a5/4 e5' },
-      B: { ac: 'Gm | Eb | Cm | Dm | Gm | Eb | A | A7', mel: 'g5/6 a5/2 bb5/8 | bb5/6 g5/2 eb5/8 | c6/6 bb5/2 g5/8 | a5/4 f5 d5/8 | bb5/6 c6/2 d6/8 | eb6/6 d6/2 bb5/8 | c#6/4 a5 e5 c#6 | e6/4 c#6 g5 e5' },
-    },
-    forma: [['A', ...ELITE], ['A', ...ELITE, ['cordas', 'terc', { c: 2, v: 0.6 }]], ['B', ...ELITE, m('coro', 3, 0.5)]],
-  },
-  loja: { bpm: 116, comp: 12, tempo: 4, tom: D, modo: 'menor', ganho: 0.42,
-    seccoes: {
-      A: { ac: 'Dm | Dm | A7 | A7 | A7 | A7 | Dm | Dm', mel: 'd5/2 a5 bb5 a5 f5/4 | -/4 e5/2 f5 e5 d5 | c#5/2 e5 g5 e5 a5/4 | -/4 g5/2 a5 g5 e5 | c#5/2 e5 a5 g5 e5/4 | bb5/4~ a5 g5 | f5/2 a5 d6/4~ a5 | d5/8 -/4' },
-      B: { ac: 'Gm | Gm | Dm | Dm | A7 | A7 | Dm | A7', mel: 'bb5/4~ a5/2 bb5 d6/4 | g5/8 -/4 | a5/4~ g#5/2 a5 d6/4 | f5/8 -/4 | g5/2 a5 bb5 a5 g5 e5 | c#5/2 e5 g5 bb5 a5/4 | f5/4~ d5 a4 | c#5/2 e5 a5/8' },
-    },
-    forma: [['A', ...LOJA, m('cravo', 0, 0.8, { r: 0.35 })], ['A', ...LOJA, m('cravo', 0, 0.75, { r: 0.35 }), ['cordas', 'terc', { v: 0.3, l: 0.5 }]], ['B', ...LOJA, m('cordas', 0, 0.62, { r: 0.35 }), ['cravo', 'fig:--1-2---3---', { f: [62], v: 0.3 }]]],
-  },
-  chefe: { bpm: 122, comp: 16, tempo: 4, tom: D, modo: 'menor', ganho: 0.35,
-    seccoes: {
-      A: { ac: 'Dm | Gm/D | A/C# | Dm | Bb | Eb | A | A7', mel: 'd5/8 a5/6 bb5/2 | a5/4 f5 e5 d5 | c#5/6 e5/2 a5/8 | f5/4 e5 d5/8 | d6/8 bb5/4 f5 | g5/6 bb5/2 eb6/8 | c#6/4 a5 e5 a5 | g5/4 e5 c#5 e5' },
-      B: { ac: 'Dm | C | Bb | A | Gm | Dm/F | Eb | A7', mel: 'd6/2 a5 bb5 a5 f5 e5 d5/4 | c6/2 g5 a5 g5 e5 d5 c5/4 | bb5/2 f5 g5 f5 d5 c5 bb4/4 | a5/2 e5 f5 e5 c#5/4 a4 | g5/2 d6 eb6 d6 bb5 a5 g5/4 | f5/2 a5 d6 a5 f5/4 d5 | eb5/2 bb5 c6 bb5 g5/4 eb5 | e5/2 a5 c#6 e6 g6/4 e6' },
-    },
-    forma: [['A', ...CHEFE], ['B', ...CHEFE], ['A', ...CHEFE, m('sujo', 2, 0.9)], ['B', ...CHEFE, ['cordas', 'terc', { c: 2, v: 0.6 }]]],
-  },
-  vitoria: { bpm: 80, comp: 16, tempo: 4, tom: D, modo: 'maior', ganho: 0.42,
-    seccoes: { A: { ac: 'D | G | A | D | Bm | G | Em | A', mel: 'd5/4 a5 b5 a5 | b5/4 d6 b5 g5 | a5/6 b5/2 c#6/4 e6 | d6/8 a5/4 f#5 | b5/6 a5/2 f#5/8 | g5/4 b5 d6 b5 | e6/6 d6/2 b5/4 g5 | a5/8 e5/4 c#5' } },
-    forma: [['A', ...GLORIA], ['A', ...GLORIA, m('coro', 0, 0.4)]],
-  },
-};
-return { __proto__: null, MAIS_TEMAS };
-};
-
-D['src/jogo/som-temas.js'] = async ($R, $L, $aqui) => {
-const $0 = await $R('src/jogo/som-temas-mais.js');
-const { MAIS_TEMAS } = $0;
-const D = 2;
-const BASE = [
-  ['pedal', 'bx:16:r', { f: [36], v: 0.37 }], ['coroO', 'ac', { f: [50, 67], v: 0.15 }], ['sino', 'bx:16:r', { f: [50], v: 2.3, b: [0, 1] }], ['cravo', 'fig:0---2-1-0---2-3-', { f: [50], v: 0.42, som: 2 }],
-];
-const LUTA = [
-  ['bombo', 'pc:x---x---x---x-o-', { c: 1, v: 1.2 }], ['baixo', 'bx:2:rrorr5oa', { c: 1, f: [33], v: 0.67 }], ['bigorna', 'pc:----x-------x--.', { c: 1, v: 1.4 }],
-  ['corrente', 'pc:..o...o...o...oo', { c: 1, v: 0.85 }], ['sujo', 'ba:x--x--x-----x---', { c: 1, v: 0.68, n: 3, u: 1.4, ras: 0, f: [50, 67] }],
-];
-const COMBO = [
-  ['caixa', 'pc:----x--.----x-.o', { c: 2, v: 2.1 }], ['chapa', 'pc:----------x-----------x---x-----', { c: 2, v: 1.9 }], ['guizo', 'pc:x.o.x.o.x.o.x.o.', { c: 2, v: 1 }],
-  ['cordas', 'ba:x-ox-ox-x-ox-oxo', { c: 2, v: 0.42, n: 2, u: 1, ras: 0, f: [53, 70] }],
-];
-const FURIA = [
-  ['coro', 'ac', { c: 3, f: [60, 79], v: 0.6 }], ['bombo', 'pc:--x---x---x--x-x', { c: 3, v: 0.9 }], ['prato', 'pc:x-------x-------', { c: 3, v: 1.05 }],
-  ['timpano', 'bx:4:r--5', { c: 3, f: [38], v: 0.8 }], ['bigorna', 'pc:x-o-..x-x-o-..xo', { c: 3, v: 0.8 }],
-];
-const canta = (i, v = 1, o = {}) => [i, 'mel', { c: 2, v, ...o }], grita = (v = 1, o = {}) => ['pleno', 'mel', { c: 3, v, ...o }];
-const EXPLORA = [['baixo', 'bx:4:r-5-', { c: 4, f: [33], v: 0.5 }], ['cravo', 'mel', { c: 4, v: 0.5, o: -1, r: 0.5 }], ['corrente', 'pc:------.-------o-', { c: 4, v: 0.7 }], ['cordas', 'ac', { c: 4, f: [50, 67], v: 0.3 }]];
-const TUDO = [...BASE, ...LUTA, ...COMBO, ...FURIA, ...EXPLORA];
-
-
-const TEMAS = {
-  ...MAIS_TEMAS,
-  beco: {
-    bpm: 132, comp: 16, tempo: 4, tom: D, modo: 'menor', ganho: 0.36,
-    seccoes: {
-      A: { ac: 'Dm | Dm | Bb | A | Dm | Gm | Eb | A7', mel: 'd5/2 a5 bb5 a5 f5 e5 d5/4 | d5/2 a5 d6 a5 f5 g5 a5/4 | bb5/3 a5/1 f5/4 d5/2 f5 bb5/4 | a5/4 g5/2 e5 c#5/4 e5 | d5/2 a5 bb5 a5 f5 e5 d5/4 | g5/2 bb5 d6 bb5 a5 g5 d5/4 | g5/3 eb5/1 bb5/4 g5/2 eb5 g5/4 | e5/2 g5 c#6 e6 c#6/4 a5' },
-      B: { ac: 'Bb | F/A | Gm | Dm/F | Eb | Dm | A | A7', mel: 'd6/12 c6/4 | c6/8 a5 | bb5/12 a5/4 | a5/8 f5 | g5/12 f5/4 | f5/8 a5 | e5/6 c#5/2 e5/4 a5 | g5/4 e5 c#5 e5' },
-      C: { ac: 'Dm | Dm/C | Gm/Bb | A | Dm | C | Bb | A7', mel: 'd5/3 f5 e5/2 d5/3 a4 c#5/2 | d5/3 f5 e5/2 f5/3 a5 g5/2 | bb5/3 a5 g5/2 d5/3 g5 f5/2 | e5/3 a5 g5/2 e5/3 c#5 a4/2 | a5/3 d6 c6/2 a5/3 f5 d5/2 | g5/3 c6 bb5/2 g5/3 e5 c5/2 | f5/3 bb5 a5/2 f5/3 d5 bb4/2 | a4/2 c#5 e5 g5 bb5 a5 g5 e5' },
-    },
-    forma: [
-      ['A', ...TUDO, canta('sujo', 1.2), grita(0.8)],
-      ['A', ...TUDO, canta('sujo', 1.1), ['cordas', 'contra:4', { c: 2, f: [57, 74], v: 0.6, r: 0.3 }], grita(1.15), ['coro', 'mel', { c: 3, v: 0.45, o: -1 }]],
-      ['B', ...TUDO, canta('pleno', 1, { o: -1 }), ['cravo', 'fig:0121312101213121', { c: 2, f: [57], v: 0.45 }], grita(1.05), ['coro', 'mel', { c: 3, v: 0.5 }]],
-      ['C', ...TUDO, canta('cravo', 1.2), canta('sujo', 0.95, { o: -1 }), grita(1.15)],
-      ['A', ...TUDO, canta('sujo', 1.2), ['cravo', 'fig:0213021302130213', { c: 2, f: [57], v: 0.42 }], grita(1.15), ['coro', 'terc', { c: 3, v: 0.45 }]],
-      ['C', ...TUDO, canta('sujo', 1.1), ['cordas', 'terc', { c: 2, v: 0.6 }], grita(1.15), ['coro', 'mel', { c: 3, v: 0.4 }]],
-    ],
-  },
-};
-return { __proto__: null, TEMAS };
+return { __proto__: null, ESCALAS, TOM_DE, criarReacoes };
 };
 
 D['src/jogo/som-voz.js'] = async ($R, $L, $aqui) => {
@@ -13831,23 +13702,26 @@ D['src/jogo/som.js'] = async ($R, $L, $aqui) => {
 const $0 = await $R('src/jogo/som-mesa.js');
 const { montaMesa, criaFita, desliza: desl, crava: crav } = $0;
 const $1 = await $R('src/jogo/som-musica.js');
-const { criarMusica, zonasDe } = $1;
-const $2 = await $R('src/jogo/som-direcao.js');
-const { criarDirecao } = $2;
-const $3 = await $R('src/jogo/som-reacoes.js');
-const { criarReacoes } = $3;
-const $4 = await $R('src/jogo/som-efeitos.js');
-const { EFEITOS, NOMES } = $4;
-const $5 = await $R('src/jogo/som-vozes.js');
-const { TIPOS, SITUACOES, quantas: nVozes } = $5;
-const $6 = await $R('src/jogo/som-banco.js');
-const { pintado, preparaAmostras, preparaEfeitos, preparaTempo, preparaVozes, nomeVoz, arruma, memoria } = $6;
+const { criarMusica } = $1;
+const $2 = await $R('src/jogo/som-gravada.js');
+const { ESTANTE } = $2;
+const $3 = await $R('src/jogo/som-direcao.js');
+const { criarDirecao } = $3;
+const $4 = await $R('src/jogo/som-reacoes.js');
+const { criarReacoes } = $4;
+const $5 = await $R('src/jogo/som-efeitos.js');
+const { EFEITOS, NOMES } = $5;
+const $6 = await $R('src/jogo/som-vozes.js');
+const { TIPOS, SITUACOES, quantas: nVozes } = $6;
+const $7 = await $R('src/jogo/som-banco.js');
+const { pintado, preparaEfeitos, preparaTempo, preparaVozes, nomeVoz, arruma, memoria } = $7;
 const { min, max, abs, floor, random, hypot } = Math, prende = (v, a, b) => (v < a ? a : v > b ? b : v), num = (v, d) => (Number.isFinite(v) ? v : d);
 const MAX_VOZES = 20;
 const GRUPOS = { passos: 2, gato: 3, impacto: 4, inimigo: 2, aviso: 4, fala: 2, dor: 2, morte: 2, patas: 2, fundo: 1, premio: 3, furia: 5, sistema: 3, poder: 3, ceu: 2, ui: 6, dano: 2 };
 const FAMILIA = { passos: 'gato', gato: 'gato', impacto: 'impacto', inimigo: 'bicho', aviso: 'aviso', fala: 'bicho', dor: 'bicho', morte: 'bicho', patas: 'fundo', fundo: 'fundo', premio: 'premio', furia: 'sistema', sistema: 'sistema', poder: 'poder', ceu: 'fundo', ui: 'premio', dano: 'dano' };
-const BAIXAS = { aviso: [0.22, 0.16, { impacto: -6, poder: -6, premio: -8, gato: -4, bicho: -8, sistema: -4, musica: -5 }], dano: [0.24, 0.26, { impacto: -7, poder: -9, premio: -12, gato: -5, bicho: -8, sistema: -3, musica: -8 }], grande: [0.18, 0.22, { premio: -6, poder: -4, bicho: -4, gato: -2, musica: -6 }] };
+const BAIXAS = { aviso: [0.28, 0.2, { impacto: -8, poder: -8, premio: -8, gato: -6, bicho: -9, sistema: -6, musica: -4 }], dano: [0.24, 0.26, { impacto: -7, poder: -9, premio: -12, gato: -5, bicho: -8, sistema: -3, musica: -4 }], grande: [0.18, 0.22, { premio: -6, poder: -4, bicho: -4, gato: -2, musica: -3 }] };
 const AVISOS = new Set(['avisa', 'sombra', 'apito']), GRANDES = new Set(['quebraPostura', 'perfeita', 'acertoPesado', 'rebenta', 'sinoBate', 'impactoChefe', 'setimaVolta', 'chefeEntra', 'chefeFase', 'chefeCai', 'furiaRebenta']);
+const LONGAS = new Set(['ultimo', 'chefe']);
 const SEM_CANSACO = new Set(['aviso', 'dano', 'sistema', 'furia', 'ui']);
 const URGENTES = ['foco', 'clique', 'passo', 'salto', 'aterra', 'corte1', 'corte2', 'corte3', 'acerto1', 'acerto2', 'acerto3', 'materia', 'esquiva', 'esquivaAr', 'saltoDuplo', 'salaEntra', 'avisa', 'ataca', 'corteAr', 'acertoAr', 'corpo', 'dano', 'forte', 'quebraPostura', 'armadura', 'combo', 'espinhaSalta', 'espinha', 'perfeita', 'estalo', 'carrega', 'pesado', 'acertoPesado', 'lataVoa', 'lataBate'];
 const F = (g, pri, m, rev, o) => ({ g, pri, max: m, rev, baixa: 0, var: 0.045, intervalo: 0.03, ...o });
@@ -13858,13 +13732,14 @@ const ROTAS = {}; for (const n in FICHAS) { const E = FICHAS[n]; ROTAS[n] = E.ui
 const PASSO = { rato: 0.3, ratazana: 0.22, barata: 0.2, corvo: 0.42, gargula: 0.62, incensario: 0.52, sineiro: 0.6 }, MEXE = { andar: 1, correr: 1, pairar: 1, trepar: 1, recuar: 1, investir: 1 };
 
 const VARIA_PEQUENO = 2;
+const FITA_PAROU = 1.7, ESPERA_VITORIA = 1.3;
 
-function criarSom({ ctx: dado = null, pequeno = globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false } = {}) {
-  let ctx = dado, G = null, fita = null, musica = null, pausado = false, lacos = {}, lenta = false; const teto = pequeno ? VARIA_PEQUENO : Infinity;
+function criarSom({ ctx: dado = null, estante = ESTANTE, pequeno = globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false } = {}) {
+  let ctx = dado, G = null, fita = null, musica = null, pausado = false, lacos = {}, lenta = false, longa = false; const teto = pequeno ? VARIA_PEQUENO : Infinity;
   const offline = !!dado, vol = { geral: 0.9, musica: 0.7, efeitos: 0.9, ambiente: 0.6 }, vozes = [], ultimas = {}, sacos = {}, D = criarDirecao();
-  const J = { t: 0, fase: '', furia: false, corte: 0, grau: 0, foco: 0, segura: 0, cora: 0, trovao: 9, longe: 3, n: 0, houve: false, calado: false, ultimo: false, pes: Object.fromEntries(TIPOS.map((t) => [t, 0])), morto: false };
+  const J = { t: 0, fase: '', furia: false, corte: 0, grau: 0, foco: 0, segura: 0, cora: 0, golpes: 0, trovao: 9, longe: 3, n: 0, houve: false, calado: false, ultimo: false, tMorto: 0, fitaParou: false, pes: Object.fromEntries(TIPOS.map((t) => [t, 0])), morto: false };
   const agora = () => ctx.currentTime, desliza = (p, v, k) => desl(ctx, p, v, k), crava = (p, v) => crav(ctx, p, v);
-  function monta() { G = montaMesa(ctx, vol, pequeno); fita = criaFita(ctx, G); musica = criarMusica({ ctx, G, offline }); }
+  function monta() { G = montaMesa(ctx, vol, pequeno); fita = criaFita(ctx, G); musica = criarMusica({ ctx, G, pequeno, estante }); }
 
   const corta = (v, s = 0.015) => { const t = agora(); v.fim = 0; const p = v.canal.saida.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + s); try { v.fonte.stop(t + s + 0.005); } catch {  } };
   function livra(v) { const i = vozes.indexOf(v); if (i >= 0) vozes.splice(i, 1); if (v.preso) { v.preso = false; G.tom.disconnect(v.fonte.detune); } v.fonte.disconnect(); livres[v.canal.rota].push(v.canal); }
@@ -13873,9 +13748,10 @@ function criarSom({ ctx: dado = null, pequeno = globalThis.matchMedia?.('(pointe
   const gastos = {}, abafos = {};
   function gasta(nome, t) { const r = (gastos[nome] ??= { n: 0, t }); r.n *= Math.exp(-max(0, t - r.t) / 0.7); r.t = t; return 10 ** (-min(6.5, 1.3 * r.n++) / 20); }
   function encolhe(f, v, t, segura, volta) {
-    if (f === 'musica' && pausado) return; const a = (abafos[f] ??= { v: 1, ate: 0, k: 0.05 }), corre = t < a.ate, k = volta / 3;
+    if ((f === 'musica' || f === 'toda') && pausado) return; const a = (abafos[f] ??= { v: 1, ate: 0, k: 0.05 }), corre = t < a.ate, k = volta / 3;
     a.v = min(v, corre ? a.v : 1 + (a.v - 1) * Math.exp(-(t - a.ate) / a.k)); a.k = corre ? max(a.k, k) : k; a.ate = max(corre ? a.ate : 0, t + segura);
-    for (const p of f === 'musica' ? [G.mBaixa.gain] : G.familia[f].baixa) { p.cancelScheduledValues(t); p.setTargetAtTime(a.v, t, 0.008); p.setTargetAtTime(1, a.ate, a.k); }
+    const anda = (p, x, um, q) => { p.cancelScheduledValues(t); p.setTargetAtTime(x, t, q); p.setTargetAtTime(um, a.ate, a.k); };
+    if (f === 'musica') anda(G.mMedios.gain, 20 * Math.log10(a.v), 0, 0.012); else if (f === 'toda') anda(G.mBaixa.gain, a.v, 1, 0.03); else for (const p of G.familia[f].baixa) anda(p, a.v, 1, 0.008);
   }
   function abafa(regra, t) { const [segura, volta, alvos] = BAIXAS[regra]; for (const f in alvos) encolhe(f, 10 ** (alvos[f] / 20), t, segura, volta); }
   function varre(t) { for (let i = vozes.length - 1; i >= 0; i--) if (vozes[i].fim <= t) { if (offline) vozes.splice(i, 1); else vozes[i].fim = 0; } }
@@ -13894,7 +13770,7 @@ function criarSom({ ctx: dado = null, pequeno = globalThis.matchMedia?.('(pointe
     for (let k = E.largo ? 2 : 1; quantas() + k > MAX_VOZES;) { const f = fraca(); if (f.pri > E.pri) return false; corta(f); }
     const n = E.n / (E.zonas || 1), zz = prende(floor(num(z, 0)), 0, (E.zonas || 1) - 1), tira = E.sit ? n : min(n, teto), i = so >= 0 ? so : sorteia(E.zonas ? nome + zz : nome, tira); ultimas[nome] = t;
     const base = zz * n, lados = E.largo ? [[i, -0.75], [(i + 1) % tira, 0.75]] : [[i, prende(num(pan, 0), -1, 1) * 0.85]];
-    const denso = (SEM_CANSACO.has(E.g) || E.ui ? 1 : gasta(nome, t)) / (1 + 0.16 * iguais + (E.g === 'aviso' ? 0 : 0.07 * quantas('g', E.g))), taxa = prende(num(tom, 1), 0.25, 4) * 2 ** ((random() * 2 - 1) * E.var);
+    const denso = (SEM_CANSACO.has(E.g) || E.ui ? 1 : gasta(nome, t)) / (E.g === 'aviso' ? 1 : 1 + 0.16 * iguais + 0.07 * quantas('g', E.g)), taxa = prende(num(tom, 1), 0.25, 4) * 2 ** ((random() * 2 - 1) * E.var);
     for (const [q, p] of lados) {
       let b = pintado(nome, base + q); for (let r = 1; !b && r < n; r++) b = pintado(nome, base + (q + r) % n);
       if (!b) return false;
@@ -13904,8 +13780,8 @@ function criarSom({ ctx: dado = null, pequeno = globalThis.matchMedia?.('(pointe
       if (!E.livre) { G.tom.connect(s.detune); voz.preso = true; }
       s.start(t); if (!offline) s.onended = () => livra(voz); vozes.push(voz);
     }
-    const regra = E.g === 'dano' ? 'dano' : AVISOS.has(nome) ? 'aviso' : GRANDES.has(nome) ? 'grande' : '', funda = 1 - E.baixa * 0.75; if (regra) abafa(regra, t);
-    if (E.baixa && (!regra || funda < 10 ** (BAIXAS[regra][2].musica / 20))) encolhe('musica', funda, t, 0.08 + min(1.2, vozes[vozes.length - 1].fim - t) * 0.5, 0.66);
+    const regra = E.g === 'dano' ? 'dano' : AVISOS.has(nome) ? 'aviso' : GRANDES.has(nome) ? 'grande' : ''; if (regra) abafa(regra, t);
+    if (E.baixa >= 0.4) encolhe('toda', 1 - E.baixa * 0.4, t, 0.08 + min(1.2, vozes[vozes.length - 1].fim - t) * 0.5, 0.66);
     return true;
   }
   const P = { pan: 0, vol: 1, corte: 19000, d: 0 };
@@ -13924,8 +13800,10 @@ function criarSom({ ctx: dado = null, pequeno = globalThis.matchMedia?.('(pointe
     if ((J.longe -= dt) <= 0) { J.longe = (perto > 3 ? 1.6 : 2.6) + random() * (nl > 5 ? 1.6 : 3.4); if (longe) { const o = onde(longe, S); tocar(VOZES[longe.tipo].longe, { pan: o.pan, vol: prende(1.35 - o.d / 50, 0.5, 1.2), corte: max(2600, o.corte), tom: 0.95 + random() * 0.1 }); } }
   }
 
-  function entraLenta() { if (lenta || !G) return; lenta = true; J.segura = 0.25; fita.abranda(0.5, 0.16, 800); fita.efeitos(true); }
-  function saiLenta(estala = true) { if (!lenta) return; lenta = false; if (estala) tocar('estalo'); fita.larga(estala ? 0.09 : 0); fita.efeitos(false, estala ? 0.09 : 0); }
+  const aberta = () => (J.fase === 'escolha' ? 1100 : 19000);
+  function pisca() { const t = agora(), f = G.mFiltro.frequency; f.cancelScheduledValues(t); f.setTargetAtTime(min(2400, aberta()), t, 0.02); f.setTargetAtTime(aberta(), t + 0.16, 0.05); }
+  function entraLenta(comprida = true) { if (lenta || !G) return; lenta = true; longa = comprida; J.segura = 0.25; if (longa) fita.abranda(0.5, 0.16, 800); else pisca(); fita.efeitos(true); }
+  function saiLenta(estala = true) { if (!lenta) return; lenta = false; estala &&= longa; if (estala) tocar('estalo'); fita.larga(estala ? 0.09 : 0); fita.efeitos(false, estala ? 0.09 : 0); }
   const cala = (p, v, s, em = 0) => { const t = agora() + em; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, s / 3); if (!v) p.setValueAtTime(0, t + s * 1.6); };
   function silencio(em = 0) { if (J.calado) return; J.calado = true; cala(G.eCala.gain, 0, 0.05, em); }
   function comecaFuria(e) { saiLenta(false); J.furia = true; J.corte = 0; J.n = e.alvos?.length ?? 0; J.calado = J.houve = J.ultimo = false; tocar('inspira'); fita.abranda(0.05, 0.26, 500); cala(G.cala.gain, 0, 0.3); }
@@ -13935,12 +13813,14 @@ function criarSom({ ctx: dado = null, pequeno = globalThis.matchMedia?.('(pointe
     if (rebenta) { tocar('furiaRebenta'); if (J.ultimo) tocar('ultimo', { vol: 0.7, atraso: 0.05 }); } J.ultimo = false; fita.larga(0.02); cala(G.cala.gain, 1, 0.5, rebenta ? 0.3 : 0);
   }
   const morre = () => { J.morto = true; fita.abranda(0.06, 0.9, 260); cala(G.cala.gain, 0, 1.3, 0.2); };
+  function paraFita() { J.fitaParou = true; musica.larga(0); fita.larga(); crava(G.cala.gain, 1); for (const g of [G.gChuva, G.gVento]) crava(g.gain, 0); J.chuva = J.vento = -1; }
+  const PEDIDO = { parte: '', passa: 0.6, espera: 0, depois: '' };
   function limpa() {
-    Object.assign(J, { t: 0, fase: '', furia: false, corte: 0, grau: 0, foco: 0, segura: 0, cora: 0, longe: 3, n: 0, houve: false, calado: false, ultimo: false, morto: false }); D.zera(); lenta = false; if (!G) return;
-    for (const v of vozes) if (v.fim && !FICHAS[v.nome].ui) corta(v, 0.04); musica.larga(0.25); fita.zera(); J.aperto = 0; for (const f in abafos) delete abafos[f]; for (const n in gastos) delete gastos[n]; crava(G.mVol.gain, vol.musica); if (pausado) pausa(true);
+    const aMeio = J.morto && !J.fitaParou; Object.assign(J, { t: 0, fase: '', furia: false, corte: 0, grau: 0, foco: 0, segura: 0, cora: 0, longe: 3, n: 0, houve: false, calado: false, ultimo: false, morto: false, tMorto: 0, fitaParou: false }); D.zera(); lenta = false; if (!G) return;
+    for (const v of vozes) if (v.fim && !FICHAS[v.nome].ui) corta(v, 0.04); if (aMeio) musica.larga(0.25); musica.esquece(); fita.zera(); J.nivel = 0; for (const f in abafos) delete abafos[f]; for (const n in gastos) delete gastos[n]; crava(G.mVol.gain, vol.musica); if (pausado) pausa(true);
   }
 
-  const REACOES = criarReacoes({ tocar, fala, onde, bicho, J, D, quantas: (s) => quantas('sit', s), entraLenta, saiLenta, comecaFuria, corteFuria, fimFuria, silencio, morre });
+  const REACOES = criarReacoes({ tocar, fala, onde, bicho, J, D, quantas: (s) => quantas('sit', s), musica: () => musica, entraLenta, saiLenta, comecaFuria, corteFuria, fimFuria, silencio, morre });
   const avariados = new Set();
   function evento(e, S) { if (!ctx || !G || !Object.hasOwn(REACOES, e?.tipo)) return; try { REACOES[e.tipo](e, S); } catch (x) { if (!avariados.has(e.tipo)) { avariados.add(e.tipo); console.warn('som: evento falhou:', e.tipo, x); } } }
 
@@ -13950,12 +13830,14 @@ function criarSom({ ctx: dado = null, pequeno = globalThis.matchMedia?.('(pointe
     if (t < J.t - 0.001 || (J.morto && fase !== 'fim' && h?.vida > 0)) limpa(); J.t = t;
     if (pausado) return; dt = min(num(dt, 0.016), 0.1);
     const foco = J.furia || J.morto || tempo?.qual === 'morte' || tempo?.qual === 'furia' ? 0 : num(tempo?.foco, 0); J.segura -= dt;
-    if (foco > 0.35 && !lenta && foco >= J.foco) entraLenta(); else if (lenta && foco < 0.3 && J.segura <= 0) saiLenta(); J.foco = foco;
+    if (foco > 0.35 && !lenta && foco >= J.foco) entraLenta(LONGAS.has(tempo?.qual)); else if (lenta && foco < 0.3 && J.segura <= 0) saiLenta(); J.foco = foco;
     if (J.furia) { J.corte += dt; if (J.houve && J.corte > 0.2) silencio(); if (J.corte > 1.6) fimFuria(false); } else J.houve = false;
     if (fase !== J.fase) { const abafa = fase === 'escolha'; desliza(G.mFiltro.frequency, abafa ? 1100 : 19000, abafa ? 0.25 : 0.12); desliza(G.mVol.gain, vol.musica * (abafa ? 0.6 : 1), 0.25); J.fase = fase; }
-    D.passo(dt, S); if (!J.morto) { musica.toca(D.tema, D.camadas, D.tema === 'vitoria' ? { passa: 0.5, espera: 2.6 } : undefined); musica.ritmo(D.ritmo); }
+    D.passo(dt, S); if (J.morto && !J.fitaParou && (J.tMorto += dt) > FITA_PAROU) paraFita();
+    if (!J.morto || J.fitaParou) { PEDIDO.parte = D.parte; PEDIDO.passa = D.caiu ? 0.03 : 0.6; PEDIDO.espera = D.tema === 'vitoria' ? ESPERA_VITORIA : 0; PEDIDO.depois = D.tema === 'vitoria' || D.tema === 'morte' ? 'casa' : ''; musica.toca(D.tema, D.camadas, PEDIDO); } musica.adiante(D.seguintes, D.longe);
     if (abs(D.chuva - (J.chuva ?? -1)) > 0.02 || abs(D.vento - (J.vento ?? -1)) > 0.02) { J.chuva = D.chuva; J.vento = D.vento; desliza(G.gChuva.gain, D.chuva, 0.8); desliza(G.gVento.gain, D.vento, 1.2); }
-    if (abs(D.aperto - (J.aperto ?? 0)) > 0.03) { J.aperto = D.aperto; desliza(G.mAperto.gain, 10 ** (-D.aperto / 4), 0.12); }
+    if (abs(D.nivel - (J.nivel ?? 0)) > 0.1) { J.nivel = D.nivel; desliza(G.mAperto.gain, 10 ** (D.nivel / 20), 0.35); }
+    if (D.golpes !== J.golpes) { J.golpes = D.golpes; G.golpes(D.golpes); }
     vida(dt, S);
     if (D.luta && h && h.vida > 0 && h.vida <= h.vidaMax * 0.25 && !J.furia) { if ((J.cora -= dt) <= 0) { tocar('coracao'); J.cora = 0.92; } }
     if ((J.trovao -= dt) <= 0) { J.trovao = 17 + random() * 26; tocar('trovao', { vol: 0.5 + random() * 0.5 }); }
@@ -13964,28 +13846,29 @@ function criarSom({ ctx: dado = null, pequeno = globalThis.matchMedia?.('(pointe
   function ligaTempo() { if (!G) return; for (const [n, g] of [['chuva', G.gChuva], ['vento', G.gVento]]) if (lacos[n] && !G['s' + n]) { const s = (G['s' + n] = ctx.createBufferSource()); s.buffer = lacos[n]; s.loop = true; s.connect(g); s.start(); } }
   const pronto = (async () => {
     if (typeof OfflineAudioContext === 'undefined') return;
-    const vz = (...tipos) => () => preparaVozes(tipos.flatMap((t) => SITUACOES.map((s) => [t, s]))), ms = (...n) => async () => { for (const x of n) await preparaAmostras(zonasDe(x)); }, laco = (n) => async () => { lacos[n] = await preparaTempo(n); ligaTempo(); }, ef = (l, ate = teto) => () => preparaEfeitos(l, ate);
-    const ETAPAS = { 'música da casa': ms('casa'), chuva: laco('chuva'), 'efeitos urgentes': ef(URGENTES, 2), 'vozes dos ratos': vz('rato', 'ratazana', 'barata'), 'música do beco': ms('beco'), vento: laco('vento'), 'um de cada efeito': ef(NOMES, 1), 'mais variações': ef(URGENTES), 'vozes dos altos': vz('corvo', 'gargula', 'incensario'), 'música dos telhados': ms('telhados', 'elite', 'loja'), efeitos: ef(NOMES), 'voz do sineiro': vz('sineiro'), 'música do chefe': ms('chefe', 'vitoria') };
+    const vz = (...tipos) => () => preparaVozes(tipos.flatMap((t) => SITUACOES.map((s) => [t, s]))), laco = (n) => async () => { lacos[n] = await preparaTempo(n); ligaTempo(); }, ef = (l, ate = teto) => () => preparaEfeitos(l, ate);
+    const ETAPAS = { chuva: laco('chuva'), 'efeitos urgentes': ef(URGENTES, 2), 'vozes dos ratos': vz('rato', 'ratazana', 'barata'), vento: laco('vento'), 'um de cada efeito': ef(NOMES, 1), 'mais variações': ef(URGENTES), 'vozes dos altos': vz('corvo', 'gargula', 'incensario'), efeitos: ef(NOMES), 'voz do sineiro': vz('sineiro') };
     await new Promise((f) => setTimeout(f, 0)); for (const n in ETAPAS) try { await ETAPAS[n](); } catch (e) { console.warn('som: ficou por pintar:', n, e); } arruma();
   })();
   function acorda() {
     if (ctx) { if (!offline && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); return; }
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
-    ctx = new AC({ latencyHint: 0.02 }); monta(); ctx.resume().catch(() => {});
+    ctx = new AC({ latencyHint: 0.02 }); monta(); (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
     setInterval(() => ctx.state === 'running' && musica.agenda(), 60); document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}));
     if (pausado) pausa(true); ligaTempo();
   }
   function comandoAcorda() { let l = null; try { l = globalThis.navigator?.getGamepads?.(); } catch {  } if (l) for (const c of l) if (c) for (const b of c.buttons) if (b.pressed) return acorda(); }
   if (!offline && typeof document !== 'undefined') for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(n, acorda, { capture: true, passive: true });
+  if (!offline) { estante.pede('casa'); if (globalThis.navigator?.userActivation?.hasBeenActive) acorda(); }
   const NOS = { geral: 'geral', musica: 'mVol', efeitos: 'eVol', ambiente: 'aVol' };
   function volume(tipo, v) { if (!(tipo in vol)) return { ...vol }; if (Number.isFinite(v)) { vol[tipo] = prende(v, 0, 1); if (G) desliza(G[NOS[tipo]].gain, vol[tipo]); } return vol[tipo]; }
-  function pausa(b = true) { pausado = !!b; if (!G) return; delete abafos.musica; desliza(G.mFiltro.frequency, pausado ? 620 : J.fase === 'escolha' ? 1100 : 19000, 0.12); desliza(G.mBaixa.gain, pausado ? 0.5 : 1, 0.12); desliza(G.eJogo.gain, pausado ? 0 : 1, 0.04);
+  function pausa(b = true) { pausado = !!b; if (!G) return; delete abafos.musica; delete abafos.toda; desliza(G.mMedios.gain, 0, 0.05); desliza(G.mFiltro.frequency, pausado ? 620 : aberta(), 0.12); desliza(G.mBaixa.gain, pausado ? 0.5 : 1, 0.12); desliza(G.eJogo.gain, pausado ? 0 : 1, 0.04);
     if (J.furia && pausado) { fita.larga(); desliza(G.cala.gain, 1, 0.12); desliza(G.eCala.gain, 1, 0.02); } else if (J.furia) { cala(G.cala.gain, 0, 0.1); if (J.calado) cala(G.eCala.gain, 0, 0.05); }
   }
-  const estado = () => ({ contexto: ctx?.state ?? 'bloqueado', tema: musica?.nome ?? '', camadas: musica?.camadas() ?? [], vozes: quantas(), lenta, furia: J.furia, pausa: pausado, volumes: { ...vol }, banco: memoria(Object.values(lacos)) });
+  const estado = () => ({ contexto: ctx?.state ?? 'bloqueado', tema: musica?.nome ?? '', parte: musica?.parte ?? '', camadas: musica?.camadas() ?? [], musica: estante.memoria(), vozes: quantas(), lenta, furia: J.furia, pausa: pausado, volumes: { ...vol }, banco: memoria(Object.values(lacos)) });
   if (offline) monta();
   const api = { acorda, evento, tick, volume, pausa, limpa, tocar, estado, pronto };
-  if (offline) Object.assign(api, { _toca: (n, a) => { ligaTempo(); musica.toca(n, a); }, _ate: (t) => musica.agenda(t), _musica: () => musica, _G: () => G, _vozes: () => vozes });
+  if (offline) Object.assign(api, { _toca: (n, a, o) => { ligaTempo(); musica.toca(n, a, o); }, _ate: () => musica.agenda(), _musica: () => musica, _G: () => G, _vozes: () => vozes });
   return api;
 }
 return { __proto__: null, TIPOS, criarSom };

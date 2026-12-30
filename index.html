@@ -15,6 +15,7 @@
 <meta property="og:url" content="https://obahia.github.io/sete-vidas-jogar/">
 <meta property="og:image" content="https://obahia.github.io/sete-vidas-jogar/capa.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="Sete Vidas é um roguelike de ação em pixel art, visto de lado, numa cidade gótica à chuva. És um gato vadio de gabardina: sais do beco, sobes por salas altas de telhados, lutas contra ratos, corvos e gárgulas com golpes, esquivas e truques, e no fim de cada sala escolhes a porta e o prémio que queres. Levas bênçãos de fósforo e de eletricidade, melhoras a arma, passas pela loja e enfrentas o sineiro no campanário. Morrer leva-te de volta a casa com coisas novas. Joga-se com teclado, comando ou toque.">
 <link rel="stylesheet" href="src/jogo/hud.css">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#05030a;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -1078,6 +1079,7 @@ const $6 = await $R('src/jogo/hud-raridade.js');
 const { raridadeDe, ehLendaria, marcas, orelhas, palavra } = $6;
 const { min, max, round, floor, ceil } = Math;
 
+const PEGADAS = { baixo: 28, alto: 46 };
 function criarTitulo(X) {
   let F = {};
   function guia(w) {
@@ -1092,10 +1094,10 @@ function criarTitulo(X) {
   return {
     nome: 'Sete Vidas', protege: 0.25, monta() { const { W, H } = X, partido = W < 300; F = { partido, U: partido ? min(8, (W - 20) / 22.5) : min(X.baixo ? 7.4 : 9, (W - 16) / 41), g: guia(min(W - 12, 600)) }; return [{ id: 'comecar', rotulo: 'Começar', x: 0, y: 0, w: W, h: H }]; },
     desenha(c) {
-      const { U, partido, g } = F, { W, H, baixo, dispositivo: d } = X, gy = H - g.height - (baixo ? 4 : 10), k = min(1, X.t0 / 0.35), s = round((1 - k) * (1 - k) * 30), D = X.casa?.dados; clareira(c, 0.62); c.fillStyle = 'rgba(4,6,9,.6)'; c.fillRect(0, gy - (baixo ? 22 : 28), W, H);
+      const { U, partido, g } = F, { W, H, baixo, dispositivo: d } = X, gy = H - g.height - Math.ceil((baixo ? PEGADAS.baixo : PEGADAS.alto) / X.px) - X.seg.b, k = min(1, X.t0 / 0.35), s = round((1 - k) * (1 - k) * 30), D = X.casa?.dados; clareira(c, 0.62); c.fillStyle = 'rgba(4,6,9,.6)'; c.fillRect(0, gy - (baixo ? 22 : 28), W, H);
       let y; if (partido) { y = round(H * 0.25); grita(c, 'Sete', W / 2 - s, y, U, 'osso', 0.5); y += round(U * 9.4); grita(c, 'Vidas', W / 2 + s, y, U, 'osso', 0.5); } else { y = round(baixo ? U * 8.2 + 7 : max(U * 7.6 + 12, H * 0.36)); grita(c, 'Sete Vidas', W / 2, y - s, U, 'osso', 0.5); }
       if (!baixo) velas(c, W / 2, y + 42, X.t, 7); const py = gy - (baixo ? 19 : 22);
-      if (d === 'toque') escreve(c, 'Toca para começar', W / 2, py + 4, OURO, 0.5); else { const kk = d === 'comando' ? 'A' : 'Enter', tw = largTecla(kk), l = tw + 5 + largura('começar'), px = round(W / 2 - l / 2); tecla(c, kk, px, py); escreve(c, 'começar', px + tw + 5, py + 4, OURO); }
+      if (X.jaVai) escreve(c, 'Já vai, o beco está a acordar', W / 2, py + 4, OURO, 0.5); else if (d === 'toque') escreve(c, 'Toca para começar', W / 2, py + 4, OURO, 0.5); else { const kk = d === 'comando' ? 'A' : 'Enter', tw = largTecla(kk), l = tw + 5 + largura('começar'), px = round(W / 2 - l / 2); tecla(c, kk, px, py); escreve(c, 'começar', px + tw + 5, py + 4, OURO); }
       c.drawImage(g, round((W - g.width) / 2), gy); if (D?.janelas > 0 && !baixo) escreve(c, D.janelas >= 7 ? 'As sete janelas estão acesas' : `Janelas acesas: ${D.janelas} de 7`, W / 2, y + 66, MEDIO, 0.5);
     },
     aceita() { X.comecar(); },
@@ -2145,7 +2147,7 @@ const GUARDA = 'sete-vidas-opcoes', TETO_PROTEGE = 1.6, PASSO_CALMO = 1 / 12, PA
 const OK = new Set(['KeyJ', 'KeyX', 'KeyE', 'Enter', 'NumpadEnter', 'Space']), MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
 const DE_FASE = { escolha: 'escolha', loja: 'loja', descanso: 'descanso' }, FINAIS = { fim: ['morte', 0], vitoria: ['vitoria', 1.6] };
 
-function criarHud(raiz = document.body, { pausaAuto = true } = {}) {
+function criarHud(raiz = document.body, { pausaAuto = true, espera: porMontar = false } = {}) {
   folha();
   const faz = (t, k) => { const e = document.createElement(t); if (k) e.className = k; return e; }, el = faz('div', 'hud'), solta = nova(1, 1), fixa = nova(1, 1), c2 = solta.getContext('2d'), c = fixa.getContext('2d'), zonas = faz('div', 'hud-zonas'), voz = faz('div', 'hud-voz'), pausaT = faz('button', 'hud-pausa');
   for (const t of [solta, fixa]) t.setAttribute('aria-hidden', 'true'); voz.setAttribute('aria-live', 'polite'); pausaT.type = 'button'; pausaT.setAttribute('aria-label', 'Pausa'); el.append(solta, fixa, zonas, voz, pausaT); raiz.append(el);
@@ -2156,7 +2158,7 @@ function criarHud(raiz = document.body, { pausaAuto = true } = {}) {
 
   const grosso = matchMedia('(pointer: coarse)');
   const X = {
-    c, W: 640, H: 360, px: 2, mx: 8, my: 8, dirt: 8, seg: { e: 0, d: 0, c: 0, b: 0 }, t: 0, t0: 0, S: null, casa: null, itens: [], elementos: [], sel: 0, opcoes, FORTE, confirma: false, mexeu: false, resumo: {}, menu: false, coracao: 15, paga: false, largVelas: A.CASTICAL.w, largFila: 200,
+    c, W: 640, H: 360, px: 2, mx: 8, my: 8, dirt: 8, seg: { e: 0, d: 0, c: 0, b: 0 }, t: 0, t0: 0, S: null, casa: null, itens: [], elementos: [], sel: 0, opcoes, FORTE, confirma: false, mexeu: false, jaVai: false, resumo: {}, menu: false, coracao: 15, paga: false, largVelas: A.CASTICAL.w, largFila: 200,
     dispositivo: grosso.matches ? 'toque' : 'teclas', get toque() { return X.dispositivo === 'toque'; }, get dedos() { return X.toque || grosso.matches; },  get alvo() { return X.dedos ? ceil(44 / X.px) : 18; }, get pronto() { return X.t0 >= bloqueio; },
     chama(k, ...a) { for (const f of F[k]) f(...a); }, diz(t) { voz.textContent = t; }, mudou() { try { localStorage.setItem(GUARDA, JSON.stringify(opcoes)); } catch {  } X.chama('mudar', opcoes); },
     espinhas: (S) => S.espinhasTidas ?? S.heroi?.espinhas ?? 0,
@@ -2198,7 +2200,7 @@ function criarHud(raiz = document.body, { pausaAuto = true } = {}) {
     bloqueio = E[novo].protege; if (novo !== 'titulo') X.diz(E[novo].nome); E[novo].abre?.(); monta(E[novo].primeiro?.() ?? 0, true);
   }
   function aceita() { if (!X.pronto) { bloqueio = min(TETO_PROTEGE, max(bloqueio, X.t0 + 0.3)); return; } const it = X.itens[X.sel]; if (it) { quente = 0.4; E[ecra].aceita(it, X.sel); } }
-  function comecar() { if (ecra !== 'titulo') return; muda('jogo'); traz(); if (sitio) luta.faixa(sitio); X.chama('comecar'); }
+  function comecar() { if (ecra !== 'titulo') return; if (porMontar) { X.jaVai = true; X.diz('Já vai'); quente = 0.3; return; } muda('jogo'); traz(); if (sitio) luta.faixa(sitio); X.chama('comecar'); }
   function recomeca() { luta.zera(); depois = null; lugares.limpa(); X.resumo = {}; espera = -1; cai.limpa(); aberto = fechado = ''; saida = null; muda('jogo'); X.chama('recomecar'); }
   function pausar(on = ecra !== 'pausa') { if (on === (ecra === 'pausa') || ecra === 'titulo' || E[ecra] === E.morte || E[ecra] === E.vitoria || performance.now() - tPausa < 150) return; tPausa = performance.now(); if (on) antes = ecra; muda(on ? 'pausa' : antes); X.chama('pausar', on); }
   function anda(dx, dy) {
@@ -2270,8 +2272,9 @@ function criarHud(raiz = document.body, { pausaAuto = true } = {}) {
     if (S.fase === 'casa' && (S.passivas?.[0]?.id ?? '') !== dita) { dita = S.passivas?.[0]?.id ?? ''; porDizer = dita && `Nova bênção: ${nomeDe(dita)}`; }
     if (porDizer && J.faixaT >= J.faixaD && !depois) { luta.recado(porDizer); X.diz(porDizer); porDizer = ''; }
     J.recadoT += dt; const y = X.yAjuda; if (J.recadoT < max(1.8, J.recado.length * 0.055)) { const l = parte(J.recado, toque && !alto ? X.chefeW : W - 16); l.forEach((t, i) => escreve(c, t, W / 2 + X.chefeDx, y + 4 - (l.length - 1 - i) * LINHA, '#fff6dc', 0.5)); }
-    else if (k < 0.1 && J.faixaT >= J.faixaD) { const a = ajudas.passo(dt, S); if (a) acao(c, X.dispositivo, a.acao, (X.toque && a.toque) || a.texto, W / 2 + X.chefeDx, X.alto && a.id === 'andar' && S.fase === 'casa' ? X.yFundo + 4 : y - (X.alto && S.perto ? 26 : 0), CLARO, 0.5); }
+    else if (k < 0.1 && J.faixaT >= J.faixaD) { const a = ajudas.passo(dt, S); if (a) acao(c, X.dispositivo, a.acao, (X.toque && a.toque) || a.texto, W / 2 + X.chefeDx, X.alto && a.id === 'andar' && S.fase === 'casa' ? juntoAoGato(S.heroi) : y - (X.alto && S.perto ? 26 : 0), CLARO, 0.5); }
   }
+  function juntoAoGato(h) { const y = (alto) => X.projeta?.(h.x, h.y + alto)?.y / X.px; return round(X.toque ? max(X.yCombo, (y(3.6) || X.yFundo) - 14) : min(X.H - X.pe - 14, (y(0) || X.yFundo) + 12)); }
   const visto = []; let iv = 0, novo = false; const ve = (v) => { if (visto[iv] !== v) { visto[iv] = v; novo = true; } iv++; };
   function mudaram(S) { const h = S.heroi, q = S.chefe; iv = 0; novo = false; ve(h.vida | 0); ve((h.furia * 40) | 0); ve(X.espinhas(S)); ve(X.guizos(S)); ve(S.porMatar); ve(h.minutos > 0 ? (h.minutos * 20) | 0 : 0); ve(h.fosforos); ve(h.cauda > 0); ve(S.truque?.cargas); ve(S.fase); ve(S.perto?.que); ve(S.perto?.i); ve(q ? q.vida | 0 : -1); ve(q ? q.postura | 0 : -1); return novo; }
 
@@ -2289,7 +2292,7 @@ function criarHud(raiz = document.body, { pausaAuto = true } = {}) {
 
   medir(); addEventListener('resize', medir); muda('titulo'); setTimeout(() => luta.adianta(() => { for (const [t, k] of [['Morreste', 'sangue'], ['Escolhe uma bênção', 'osso'], ['Escolhe 1 de 3', 'osso']]) gotica(t, 3.6, k); traz(); }), 60);
   const aos = Object.fromEntries(NOMES.map((n) => ['ao' + n[0].toUpperCase() + n.slice(1), (f) => { F[n].push(f); if (n === 'mudar') f(opcoes); }]));
-  return { ...aos, evento, tick, opcoes, pausar, comecar, elemento: el, ajudas, daCasa: leCasa,
+  return { ...aos, evento, tick, opcoes, pausar, comecar, elemento: el,  pronto() { porMontar = false; if (X.jaVai) { X.jaVai = false; comecar(); } }, ajudas, daCasa: leCasa,
     aquece(S) {
       X.S = S; const q = S.sala?.tipo, { itens } = X; if (q === 'casa') for (let i = 0; i < 5; i++) E.casa.aquece(i); for (let i = 0; i < 4; i++) E.morte.aquece(i);
       if (S.altar || q === 'luta') E.escolha.aquece(S.percurso?.nos?.find((n) => n.id === S.percurso.atual) ?? S.altar); if ((q !== 'loja' || !S.loja) && q !== 'descanso') return;
@@ -2449,7 +2452,7 @@ const daSalaNova = (evs) => [...evs.filter((e) => e.tipo === 'salaEntra'), ...ev
 async function montar({ canvas = document.getElementById('c'), raiz = document.body, aoCarregar = nada } = {}) {
   const q = new URLSearchParams(location.search), t0 = performance.now(), manual = q.has('manual'), bot = null, sozinho = manual || bot !== null, comecaEm = q.get('comeca') in EXPERIMENTA ? q.get('comeca') : 'casa';
   const semente = +(q.get('semente') ?? 0) || (manual ? 7 : (Date.now() % 1e9) | 0);
-  const med = criarMedidas(), marca = (k) => med.marca(k, t0), guarda = criarGuarda(), { casa } = guarda, tempo = criarTempo(), hud = criarHud(raiz, { pausaAuto: !sozinho }), comandos = criarComandos(canvas, raiz); hud.daCasa(casa);
+  const med = criarMedidas(), marca = (k) => med.marca(k, t0), guarda = criarGuarda(), { casa } = guarda, tempo = criarTempo(), hud = criarHud(raiz, { pausaAuto: !sozinho, espera: true }), comandos = criarComandos(canvas, raiz); hud.daCasa(casa);
 
   let W = null, S = null, som = MUDO, pronto = false, comecou = false, pausado = false, acc = 0, ultimo = 0, relogio = 0, emTroca = null, cortina = 1, aVoltar = false, fim = null, tFim = 0, telaEra = 'titulo', parou = false, semPlaca = false, daSala = 0, ensinou = sozinho;
   const cmd = { x: 0, baixo: false, saltar: false, atacar: false }, extra = { E: null, cinema: 0, saindo: false }, ouvintes = []; for (const k of ARESTAS) cmd[k] = false;
@@ -2513,7 +2516,7 @@ async function montar({ canvas = document.getElementById('c'), raiz = document.b
     if (fim && (tela === 'morte' || tela === 'vitoria') && (tFim += dt) > JANELA) { if (fim.janela) som.tocar('janela'); fim = null; }
   }
   function quadro(dt, desenha) {
-    if (!pronto) { hud.tick(dt, null, extra); return; } if (semPlaca) { hud.tick(dt, S, extra); return; } if (emTroca) { som.tick(dt, S, tempo.tick(0)); return; }
+    if (!pronto) { hud.tick(dt, null, extra); som.tick(dt, null, null); return; } if (semPlaca) { hud.tick(dt, S, extra); return; } if (emTroca) { som.tick(dt, S, tempo.tick(0)); return; }
     const T = anda(dt); if (!T) return; pinta(dt, T, desenha); if (aVoltar && cortina <= 0) { fim = null; daCasa.recomeca(); }
   }
   function laco(ms) {
@@ -2540,7 +2543,7 @@ async function montar({ canvas = document.getElementById('c'), raiz = document.b
   W = await montarMundo({ canvas, casa, semente, abre: { comecaEm, sala: q.get('sala'), bencaos: EXPERIMENTA[comecaEm] ?? null }, bot, aoCarregar, marca });
   S = jogo.S = W.S; jogo.partida = W.partida; extra.E = W.E; if (comecaEm === 'loja') S.espinhasTidas = 70; if (comecaEm === 'descanso') S.heroi.vida *= 0.5;
   hud.aoMudar((o) => { const a = !!o.reduzirTremor, b = !!o.reduzirClaroes; tempo.reduzir(a); W.camara.reduzir(a, b); W.efeitos.reduzir(b); W.cenario.reduzir(b); som.volume('musica', o.musica); som.volume('efeitos', o.efeitos); });
-  await mudaSala(W.partida.passo(0)); pronto = true; ultimo = 0; if (comecou) daCasa.acorda(); marca('pronto'); aoCarregar(1); if (sozinho) hud.comecar();
+  await mudaSala(W.partida.passo(0)); pronto = true; ultimo = 0; marca('pronto'); aoCarregar(1); hud.pronto(); if (sozinho) hud.comecar();
 
   if (manual) {
     parou = true;
@@ -2731,7 +2734,7 @@ D['src/jogo/tempo.js'] = async ($R, $L, $aqui) => {
 const { max, min } = Math;
 const SAIDA = 0.2;
 const LENTAS = {
-  perfeita: { mundo: 0.22, heroi: 0.85, dura: 0.9, foco: 0.9 },
+  perfeita: { mundo: 0.45, heroi: 0.95, dura: 0.18, sai: 0.14, foco: 0.6 },
   ultimo: { mundo: 0.18, heroi: 0.3, dura: 1.0, foco: 1 },
   quebra: { mundo: 0.3, heroi: 0.7, dura: 0.4, foco: 0.7 },
   chefe: { mundo: 0.14, heroi: 0.3, dura: 1.6, foco: 1 },
@@ -2740,7 +2743,9 @@ const LENTAS = {
   morte: { mundo: 0.14, heroi: 0.5, dura: 2.9, foco: 1 },
   aprende: { mundo: 0.35, heroi: 0.8, dura: 0.8, foco: 0 },
 };
-const NOMES = Object.keys(LENTAS);
+const NOMES = Object.keys(LENTAS), saida = (n) => LENTAS[n].sai ?? SAIDA;
+const DESCANSO = 3;
+const criarRitmo = () => { let ultima = -DESCANSO; return { conta(agora) { const sim = agora - ultima >= DESCANSO; ultima = agora; return sim; }, limpa() { ultima = -DESCANSO; } }; };
 const PARAGENS = { 1: 0.035, 2: 0.045, 3: 0.085, ar: 0.035, mergulho: 0.08, pesado: 0.1, truque: 0.045, furia: 0.05 };
 const FORTE = 0.04, MORTE = 0.012;
 const TETOS = { leve: 0.06, medio: 0.1, forte: 0.16 };
@@ -2749,7 +2754,7 @@ const JANELA = 1, N = 128, PARTE = 0.6;
 function criarTempo() {
   const resta = Object.fromEntries(NOMES.map((n) => [n, 0]));
   const r = { mundo: 0, heroi: 0, escala: 1, escalaHeroi: 1, foco: 0, paragem: false, qual: '', livre: 0 };
-  let parado = 0, gasto = 0, calma = 1, agora = 0;
+  const ritmo = criarRitmo(); let parado = 0, gasto = 0, calma = 1, agora = 0;
   let cinco = false;
   const quando = new Float64Array(N).fill(-9), quanto = new Float64Array(N); let topo = 0;
   const usado = () => { let s = parado; for (let i = 0; i < N; i++) if (quando[i] > agora - JANELA) s += quanto[i]; return s; };
@@ -2757,8 +2762,8 @@ function criarTempo() {
     s *= calma; let quero = mesmoGolpe ? parado + max(0, s - gasto) : max(parado, s); if (mesmoGolpe) gasto = max(gasto, s);
     const cabe = max(0, TETOS[classe] - usado()); quero = min(quero, parado + (classe === 'leve' ? cabe * PARTE : cabe)); if (quero > parado) parado = quero;
   };
-  const lenta = (n, dura = LENTAS[n].dura) => { resta[n] = max(resta[n], dura + SAIDA); };
-  const solta = (n) => { resta[n] = min(resta[n], SAIDA); };
+  const lenta = (n, dura = LENTAS[n].dura) => { resta[n] = max(resta[n], dura + saida(n)); };
+  const solta = (n) => { resta[n] = min(resta[n], saida(n)); };
   const eChefe = (e, S) => { const c = S?.chefe; return !!e.chefe || (!!c && e.id !== undefined && (c.inimigo === e.id || c.inimigo?.id === e.id)); };
   return {
     lenta, solta, parar,
@@ -2773,7 +2778,7 @@ function criarTempo() {
         case 'quebraPostura': if (eChefe(e, S)) { parar(0.15, 'forte'); lenta('quebra'); } else parar(0.09, 'forte'); break;
         case 'projetilBate': if (e.amigo) parar(0.04, 'leve'); break;
         case 'rebenta': parar(0.07, 'medio'); break;
-        case 'esquivaPerfeita': parar(0.05, 'forte'); if (!cinco) lenta('perfeita'); break;
+        case 'esquivaPerfeita': parar(0.05, 'forte'); if (ritmo.conta(agora) && !cinco) lenta('perfeita'); break;
         case 'ultimoInimigo': parar(0.13, 'forte'); solta('perfeita'); lenta('ultimo'); break;
         case 'chefeFase': parar(0.12, 'forte'); break;
         case 'chefeCai': parar(0.15, 'forte'); for (const n of NOMES) solta(n); lenta('chefe'); break;
@@ -2781,7 +2786,7 @@ function criarTempo() {
         case 'furiaFim': parar(0.12, 'forte'); cinco = false; solta('furia'); break;
         case 'danoHeroi': parar(e.quaseMorto ? 0.12 : 0.06, 'forte'); if (e.quaseMorto) lenta('quase'); break;
         case 'morteHeroi': parar(0.15, 'forte'); for (const n of NOMES) solta(n); lenta('morte'); break;
-        case 'salaEntra': case 'salaSai': for (const n of NOMES) resta[n] = 0; parado = 0; cinco = cinco && e.tipo === 'salaSai'; break;
+        case 'salaEntra': case 'salaSai': for (const n of NOMES) resta[n] = 0; parado = 0; ritmo.limpa(); cinco = cinco && e.tipo === 'salaSai'; break;
       }
     },
     tick(dt) {
@@ -2789,17 +2794,17 @@ function criarTempo() {
       if (p > 0) { quando[topo] = agora; quanto[topo] = p; topo = (topo + 1) % N; }
       let q = '', esc = 1, her = 1, foco = 0;
       for (const n of NOMES) {
-        if (resta[n] <= 0) continue; const L = LENTAS[n], k = min(1, resta[n] / SAIDA), s = k * k * (3 - 2 * k), m = 1 + (L.mundo - 1) * s;
+        if (resta[n] <= 0) continue; const L = LENTAS[n], k = min(1, resta[n] / saida(n)), s = k * k * (3 - 2 * k), m = 1 + (L.mundo - 1) * s;
         if (m < esc) { esc = m; her = 1 + (L.heroi - 1) * s; q = n; } foco = max(foco, L.foco * s);
         resta[n] = max(0, resta[n] - livre);
       }
       r.escala = esc; r.escalaHeroi = her; r.foco = foco; r.qual = q; r.paragem = p > 0; r.livre = livre; r.mundo = livre * esc; r.heroi = livre * her; return r;
     },
     reduzir(b) { calma = b ? 0.5 : 1; },
-    limpa() { for (const n of NOMES) resta[n] = 0; parado = gasto = 0; cinco = false; quanto.fill(0); quando.fill(-9); topo = 0; },
+    limpa() { for (const n of NOMES) resta[n] = 0; parado = gasto = 0; ritmo.limpa(); cinco = false; quanto.fill(0); quando.fill(-9); topo = 0; },
   };
 }
-return { __proto__: null, LENTAS, PARAGENS, TETOS, criarTempo };
+return { __proto__: null, DESCANSO, LENTAS, PARAGENS, TETOS, criarRitmo, criarTempo };
 };
 })();
 </script>
