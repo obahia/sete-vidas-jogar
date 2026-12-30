@@ -1,0 +1,22 @@
+/* Só posições e toque: tudo o que se vê é pintado em pixels por hud.js e comandos.js. */
+.hud, .toque { position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.hud { z-index: 6; }
+.hud, .toque { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.hud > canvas { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; }
+.hud-zonas { position: absolute; inset: 0; }
+/* botões verdadeiros e invisíveis por cima do desenho: a seleção vê-se no próprio desenho */
+.hud-zonas > *, .hud-pausa { position: absolute; margin: 0; padding: 0; border: 0; background: none; opacity: 0; appearance: none; -webkit-appearance: none; outline: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+.hud-zonas > input { touch-action: none; }
+.hud-pausa, .toque { display: none; }
+.hud-voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.com-toque .hud-pausa, .com-toque .toque { display: block; }
+.toque { z-index: 5; }
+.toque canvas { position: absolute; display: block; image-rendering: pixelated; pointer-events: none; }
+.toque.leve canvas { opacity: .55; }
+.toque-anda, .toque-bate { position: absolute; bottom: 0; pointer-events: auto; touch-action: none; }
+.toque-anda { left: 0; width: 46%; top: 34%; }
+.toque-bate { right: 0; width: 54%; top: 40%; }
+/* os menus tapam os comandos de toque */
+[data-tela]:not([data-tela="jogo"]) .toque,
+[data-tela]:not([data-tela="jogo"]) .hud-pausa { display: none; }
